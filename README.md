@@ -10,7 +10,11 @@ Live site: https://antonvasilenko.github.io/school-games/
 
 ## Running
 
-Open `index.html` or any game `.html` file directly in a browser.
+Open `index.html` or any game `.html` file directly in a browser, or run the local dev server with live reload:
+
+```sh
+node dev.mjs
+```
 
 ## Deploying to GitHub Pages
 
