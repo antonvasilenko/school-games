@@ -1,0 +1,3467 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Дні тижня — Вчимо дні тижня українською</title>
+  <!-- Matter.js (v0.20.0) for 2D rigid-body card physics & GSAP (v3.15.1) for motion animations -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js" integrity="sha384-ZRKYEXtLBVeqs9z1WxyeKutCqnkqolS/r1EUWuoUpG4ZKbnRAIXnHhHdnNuiB6CL" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Rubik:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Rubik', 'Nunito', sans-serif;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: var(--font-body);
+      background-color: #fff9e6;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Full-bleed responsive canvas stage using dynamic viewport height for Android/iOS */
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 12% 14%, #fff3b8 0%, transparent 36%),
+        radial-gradient(circle at 88% 18%, #d9f99d 0%, transparent 36%),
+        radial-gradient(circle at 80% 88%, #bae6fd 0%, transparent 40%),
+        radial-gradient(circle at 18% 86%, #fbcfe8 0%, transparent 36%),
+        linear-gradient(180deg, #fffdf7 0%, #f3f9ff 60%, #fff7ed 100%);
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas#gameCanvas.dragging {
+      cursor: grabbing;
+    }
+
+    canvas#gameCanvas.pointer-clickable {
+      cursor: pointer;
+    }
+
+    /* Tactile toy button moved 15% higher so Android navigation/action bars never obscure it */
+    .replay-btn {
+      position: absolute;
+      left: 50%;
+      bottom: calc(15vh + clamp(20px, 5vh, 52px));
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      font-family: var(--font-display);
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #ffffff;
+      border: 3px solid #14532d;
+      border-radius: 9999px;
+      box-shadow: 0 7px 0 #14532d, 0 14px 24px rgba(20, 83, 45, 0.28);
+      z-index: 20;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem 2rem;
+      font-size: 1.25rem;
+      line-height: 1.75rem;
+      font-weight: 700;
+      letter-spacing: 0.025em;
+      cursor: pointer;
+    }
+
+    @media (min-width: 640px) {
+      .replay-btn {
+        font-size: 1.5rem;
+        line-height: 2rem;
+      }
+    }
+
+    .replay-btn.game-over-mode {
+      background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+      border-color: #7c2d12;
+      box-shadow: 0 7px 0 #7c2d12, 0 14px 24px rgba(124, 45, 18, 0.32);
+    }
+
+    .replay-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .replay-btn:hover {
+      filter: brightness(1.04);
+      transform: translateX(-50%) translateY(-2px);
+      box-shadow: 0 9px 0 #14532d, 0 18px 28px rgba(20, 83, 45, 0.32);
+    }
+
+    .replay-btn.game-over-mode:hover {
+      box-shadow: 0 9px 0 #7c2d12, 0 18px 28px rgba(124, 45, 18, 0.36);
+    }
+
+    .replay-btn:active {
+      transform: translateX(-50%) translateY(4px);
+      box-shadow: 0 3px 0 #14532d, 0 6px 12px rgba(20, 83, 45, 0.22);
+    }
+
+    .replay-btn.game-over-mode:active {
+      box-shadow: 0 3px 0 #7c2d12, 0 6px 12px rgba(124, 45, 18, 0.24);
+    }
+
+    /* Accessible status banner fallback (no alert/confirm) */
+    #toast-status {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 30;
+      font-family: var(--font-body);
+      padding: 0.5rem 1rem;
+      border-radius: 9999px;
+      background-color: rgba(15, 23, 42, 0.85);
+      color: #ffffff;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+      font-weight: 700;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast-status.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" aria-label="Навчальна гра про дні тижня українською"></canvas>
+
+    <button
+      id="replayBtn"
+      type="button"
+      class="replay-btn"
+      aria-label="Зіграти ще раз"
+      aria-hidden="true"
+      disabled
+    >
+      <span id="replayBtnLabel">🎉 Зіграти ще раз</span>
+    </button>
+
+    <div
+      id="toast-status"
+      role="status"
+      aria-live="polite"
+    ></div>
+  </div>
+
+  <script>
+    /**
+     * Wochentage Adventure — German Days of the Week Game for Kids (HTML5 Canvas)
+     *
+     * Game Modes:
+     * 1. 'sequence'  (1–7 Ordnen): Order all 7 shuffled German day cards into TAG 1 .. TAG 7.
+     * 2. 'neighbors' (Davor & Danach): 5 rounds placing the day BEFORE and AFTER a center anchor day.
+     * 3. 'listen'    (Hören & Ordnen): Game randomly chooses & speaks the next day to allocate;
+     *                child listens (with a repeat-voice sound button) and places that day in its proper slot.
+     * 4. 'diary'     (Schulheft): Interactive German school homework diary ("Hausaufgabenheft").
+     *                Game speaks one school day (Montag–Freitag); child clicks the matching entry,
+     *                playing a success blip and revealing the day's name on its colored side tab.
+     *
+     * Features 8-bit 3-Heart Lives system, retro chiptune Game Over animation & sound,
+     * full-surface rotated card hit-testing, Matter.js physics, and GSAP animations.
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. EDUCATIONAL DATA: 7 GERMAN DAYS OF THE WEEK & SCHOOL DIARY TABS
+      // =========================================================================
+      const DIARY_ENTRIES = [
+        { dayIndex: 0, label: 'Понеділок', side: 'left', row: 0, tabColor: '#C22721', ink: '#FFFFFF', isDay: true },
+        { dayIndex: 1, label: 'Вівторок', side: 'left', row: 1, tabColor: '#527EA5', ink: '#FFFFFF', isDay: true },
+        { dayIndex: 2, label: 'Середа', side: 'left', row: 2, tabColor: '#DD7B23', ink: '#1F1004', isDay: true },
+        { dayIndex: 3, label: 'Четвер', side: 'right', row: 0, tabColor: '#EAB31A', ink: '#1F1602', isDay: true },
+        { dayIndex: 4, label: 'П\'ятниця', side: 'right', row: 1, tabColor: '#663B82', ink: '#FFFFFF', isDay: true },
+        { dayIndex: 5, label: 'Нотатки', side: 'right', row: 2, tabColor: '#779732', ink: '#131C05', isDay: false }
+      ];
+
+      const DAYS_DATA = [
+        {
+          index: 0,
+          code: 'ПН',
+          german: 'Понеділок',
+          icon: 'moon',
+          fill: '#FFE066',
+          shade: '#E5B80B',
+          accent: '#FFF3B0',
+          ink: '#5C3D00'
+        },
+        {
+          index: 1,
+          code: 'ВТ',
+          german: 'Вівторок',
+          icon: 'dragon',
+          fill: '#FF9AA2',
+          shade: '#E06670',
+          accent: '#FFD1D6',
+          ink: '#631D24'
+        },
+        {
+          index: 2,
+          code: 'СР',
+          german: 'Середа',
+          icon: 'mountain',
+          fill: '#7CE8FF',
+          shade: '#25B6D9',
+          accent: '#C9F5FF',
+          ink: '#084759'
+        },
+        {
+          index: 3,
+          code: 'ЧТ',
+          german: 'Четвер',
+          icon: 'thunder',
+          fill: '#B8F28B',
+          shade: '#7BC93E',
+          accent: '#E2FCCB',
+          ink: '#29520B'
+        },
+        {
+          index: 4,
+          code: 'ПТ',
+          german: 'П\'ятниця',
+          icon: 'star',
+          fill: '#FFD08A',
+          shade: '#E39B34',
+          accent: '#FFECD1',
+          ink: '#5E3804'
+        },
+        {
+          index: 5,
+          code: 'СБ',
+          german: 'Субота',
+          icon: 'play',
+          fill: '#D8B4FE',
+          shade: '#9E6CE0',
+          accent: '#F0E2FF',
+          ink: '#3F1B6E'
+        },
+        {
+          index: 6,
+          code: 'НД',
+          german: 'Неділя',
+          icon: 'sun',
+          fill: '#FFAD87',
+          shade: '#DC7244',
+          accent: '#FFD8C7',
+          ink: '#612309'
+        }
+      ];
+
+      // Pure game-rule helpers (shared by UI and automated tests)
+      const WochentageRules = {
+        getBeforeIndex(index, totalDays = DAYS_DATA.length) {
+          return (index + totalDays - 1) % totalDays;
+        },
+
+        getAfterIndex(index, totalDays = DAYS_DATA.length) {
+          return (index + 1) % totalDays;
+        },
+
+        evaluateCardPlacement(gameMode, cardDay, slot, targetListenDayIndex) {
+          if (gameMode === 'listen') {
+            const isTargetDay = cardDay.index === targetListenDayIndex;
+            const isProperSlot = slot.expectedDayIndex === cardDay.index;
+            if (isTargetDay && isProperSlot) {
+              return { isCorrect: true, wrongToast: null, pulseVoice: false };
+            }
+            if (!isTargetDay) {
+              return {
+                isCorrect: false,
+                wrongToast: 'Не той день! Послухай ще раз 🔊 (-1 ❤️)',
+                pulseVoice: true
+              };
+            }
+            return {
+              isCorrect: false,
+              wrongToast: 'Правильний день, але не те місце! (-1 ❤️)',
+              pulseVoice: false
+            };
+          }
+
+          const isCorrect = cardDay.index === slot.expectedDayIndex;
+          return {
+            isCorrect,
+            wrongToast: isCorrect ? null : `Ой! ${cardDay.german} не підходить для «${slot.label}». (-1 ❤️)`,
+            pulseVoice: false
+          };
+        },
+
+        evaluateDiaryClick(entry, solvedFlags, targetListenDayIndex) {
+          if (entry.isDay && solvedFlags[entry.dayIndex]) {
+            return { outcome: 'already_solved', wrongToast: null };
+          }
+          if (entry.isDay && entry.dayIndex === targetListenDayIndex) {
+            return { outcome: 'correct', wrongToast: null };
+          }
+          return {
+            outcome: 'wrong',
+            wrongToast: !entry.isDay
+              ? 'Це поле для нотаток! Послухай ще раз 🔊 (-1 ❤️)'
+              : 'Не той день у щоденнику! Послухай ще раз 🔊 (-1 ❤️)'
+          };
+        },
+
+        applyLifeLoss(lives) {
+          const nextLives = Math.max(0, lives - 1);
+          return { lives: nextLives, isGameOver: nextLives <= 0 };
+        }
+      };
+      window.WochentageRules = WochentageRules;
+
+      // 11x10 pixel matrix for authentic 8-bit retro hearts
+      // 0 = transparent, 1 = dark border, 2 = heart fill, 3 = pixel highlight
+      const HEART_8BIT_GRID = [
+        [0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0],
+        [0, 1, 2, 2, 2, 1, 2, 2, 2, 1, 0],
+        [1, 2, 3, 3, 2, 2, 2, 2, 2, 2, 1],
+        [1, 2, 3, 2, 2, 2, 2, 2, 2, 2, 1],
+        [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1],
+        [0, 1, 2, 2, 2, 2, 2, 2, 2, 1, 0],
+        [0, 0, 1, 2, 2, 2, 2, 2, 1, 0, 0],
+        [0, 0, 0, 1, 2, 2, 2, 1, 0, 0, 0],
+        [0, 0, 0, 0, 1, 2, 1, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+      ];
+
+      // =========================================================================
+      // 2. SOUND & GERMAN VOICE ENGINE (WEB AUDIO API + SPEECH SYNTHESIS)
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.voice = null;
+          this.isSpeaking = false;
+          this.speakSeq = 0;
+          this._initVoices();
+        }
+
+        _refreshVoices() {
+          try {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices() || [];
+            this.voice =
+              voices.find((v) => v.lang && v.lang.toLowerCase() === 'uk-ua') ||
+              voices.find((v) => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('uk-')) ||
+              voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('uk')) ||
+              null;
+          } catch (err) {}
+        }
+
+        _initVoices() {
+          try {
+            if (!('speechSynthesis' in window)) return;
+            this._refreshVoices();
+            if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+              window.speechSynthesis.onvoiceschanged = () => this._refreshVoices();
+            }
+          } catch (err) {}
+        }
+
+        hasGermanVoice() {
+          if (!('speechSynthesis' in window)) return false;
+          if (!this.voice) {
+            this._refreshVoices();
+          }
+          return Boolean(this.voice);
+        }
+
+        cancelSpeech() {
+          this.speakSeq += 1;
+          this.isSpeaking = false;
+          if ('speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.cancel();
+            } catch (err) {}
+          }
+        }
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                this.ctx = new AudioCtx();
+              }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            return this.ctx;
+          } catch (err) {
+            return null;
+          }
+        }
+
+        toggle() {
+          this.enabled = !this.enabled;
+          if (this.enabled) {
+            this.ensureContext();
+            this.playTap();
+          } else {
+            this.cancelSpeech();
+          }
+          return this.enabled;
+        }
+
+        playTap() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(740, now + 0.07);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.12, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } catch (err) {}
+        }
+
+        playLoseLife() {
+          // Classic 8-bit chiptune heart-loss blip (two descending square-wave steps)
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const steps = [
+              { freq: 370, start: 0.0, dur: 0.09 },
+              { freq: 220, start: 0.09, dur: 0.16 }
+            ];
+            steps.forEach((s) => {
+              const t0 = now + s.start;
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'square';
+              osc.frequency.setValueAtTime(s.freq, t0);
+              osc.frequency.exponentialRampToValueAtTime(s.freq * 0.82, t0 + s.dur);
+
+              gain.gain.setValueAtTime(0.001, t0);
+              gain.gain.linearRampToValueAtTime(0.09, t0 + 0.012);
+              gain.gain.exponentialRampToValueAtTime(0.001, t0 + s.dur);
+
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(t0);
+              osc.stop(t0 + s.dur + 0.01);
+            });
+          } catch (err) {}
+        }
+
+        playGameOverSound() {
+          // Retro 8-bit arcade "Game Over" descending chiptune jingle (playful, non-scary)
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const notes = [
+              { freq: 392.00, start: 0.00, dur: 0.18, type: 'square', vol: 0.11 }, // G4
+              { freq: 369.99, start: 0.20, dur: 0.18, type: 'square', vol: 0.11 }, // F#4
+              { freq: 349.23, start: 0.40, dur: 0.18, type: 'square', vol: 0.11 }, // F4
+              { freq: 329.63, start: 0.60, dur: 0.26, type: 'square', vol: 0.12 }, // E4
+              { freq: 261.63, start: 0.90, dur: 0.22, type: 'triangle', vol: 0.15 }, // C4
+              { freq: 196.00, start: 1.14, dur: 0.55, type: 'square', vol: 0.12, slideTo: 146.83 } // G3 -> D3
+            ];
+
+            notes.forEach((n) => {
+              const t0 = now + n.start;
+              const osc = ctx.createOscillator();
+              const sub = ctx.createOscillator();
+              const filter = ctx.createBiquadFilter();
+              const gain = ctx.createGain();
+
+              osc.type = n.type;
+              osc.frequency.setValueAtTime(n.freq, t0);
+              if (n.slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(n.slideTo, t0 + n.dur * 0.85);
+              }
+
+              sub.type = 'triangle';
+              sub.frequency.setValueAtTime(n.freq * 0.5, t0);
+              if (n.slideTo) {
+                sub.frequency.exponentialRampToValueAtTime(n.slideTo * 0.5, t0 + n.dur * 0.85);
+              }
+
+              filter.type = 'lowpass';
+              filter.frequency.setValueAtTime(1800, t0);
+
+              gain.gain.setValueAtTime(0.001, t0);
+              gain.gain.linearRampToValueAtTime(n.vol, t0 + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, t0 + n.dur);
+
+              osc.connect(filter);
+              sub.connect(filter);
+              filter.connect(gain);
+              gain.connect(ctx.destination);
+
+              osc.start(t0);
+              sub.start(t0);
+              osc.stop(t0 + n.dur + 0.02);
+              sub.stop(t0 + n.dur + 0.02);
+            });
+          } catch (err) {}
+        }
+
+        playCorrectChime(slotIndex = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77]; // C5..B5
+            const freq = scale[slotIndex % scale.length];
+            const now = ctx.currentTime;
+
+            const notes = [freq, freq * 1.25];
+            notes.forEach((f, idx) => {
+              const start = now + idx * 0.075;
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(f, start);
+
+              gain.gain.setValueAtTime(0.001, start);
+              gain.gain.linearRampToValueAtTime(0.15, start + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + 0.34);
+
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(start);
+              osc.stop(start + 0.36);
+            });
+          } catch (err) {}
+        }
+
+        playSuccessBlip(stepIndex = 0) {
+          // Crisp arcade/toy success blip when revealing a day on the school diary
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const baseFreqs = [587.33, 659.25, 698.46, 783.99, 880.0];
+            const base = baseFreqs[stepIndex % baseFreqs.length];
+            const tones = [
+              { f: base, start: 0.0, dur: 0.07, type: 'triangle', vol: 0.16 },
+              { f: base * 1.5, start: 0.065, dur: 0.18, type: 'sine', vol: 0.18 }
+            ];
+            tones.forEach((t) => {
+              const t0 = now + t.start;
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = t.type;
+              osc.frequency.setValueAtTime(t.f, t0);
+              osc.frequency.exponentialRampToValueAtTime(t.f * 1.04, t0 + t.dur);
+
+              gain.gain.setValueAtTime(0.001, t0);
+              gain.gain.linearRampToValueAtTime(t.vol, t0 + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, t0 + t.dur);
+
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(t0);
+              osc.stop(t0 + t.dur + 0.015);
+            });
+          } catch (err) {}
+        }
+
+        playTrumpetFanfare() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const fanfare = [
+              { freq: 523.25, start: 0.00, dur: 0.16, vol: 0.16 },
+              { freq: 659.25, start: 0.16, dur: 0.16, vol: 0.16 },
+              { freq: 783.99, start: 0.32, dur: 0.18, vol: 0.18 },
+              { freq: 1046.50, start: 0.52, dur: 0.42, vol: 0.20 },
+              { freq: 783.99, start: 0.98, dur: 0.16, vol: 0.17 },
+              { freq: 1046.50, start: 1.16, dur: 0.65, vol: 0.22 }
+            ];
+
+            fanfare.forEach((n) => {
+              const t0 = now + n.start;
+              const osc1 = ctx.createOscillator();
+              const osc2 = ctx.createOscillator();
+              const filter = ctx.createBiquadFilter();
+              const gain = ctx.createGain();
+
+              osc1.type = 'sawtooth';
+              osc1.frequency.setValueAtTime(n.freq, t0);
+
+              osc2.type = 'triangle';
+              osc2.frequency.setValueAtTime(n.freq * 2, t0);
+
+              filter.type = 'lowpass';
+              filter.frequency.setValueAtTime(n.freq * 3.4, t0);
+              filter.frequency.exponentialRampToValueAtTime(n.freq * 1.8, t0 + n.dur);
+
+              gain.gain.setValueAtTime(0.001, t0);
+              gain.gain.linearRampToValueAtTime(n.vol, t0 + 0.025);
+              gain.gain.exponentialRampToValueAtTime(0.001, t0 + n.dur);
+
+              osc1.connect(filter);
+              osc2.connect(filter);
+              filter.connect(gain);
+              gain.connect(ctx.destination);
+
+              osc1.start(t0);
+              osc2.start(t0);
+              osc1.stop(t0 + n.dur + 0.02);
+              osc2.stop(t0 + n.dur + 0.02);
+            });
+          } catch (err) {}
+        }
+
+        speakGermanDay(germanWord, onDone = null) {
+          if (!this.enabled || !('speechSynthesis' in window)) {
+            if (typeof onDone === 'function') onDone();
+            return false;
+          }
+          try {
+            if (!this.voice) {
+              this._refreshVoices();
+            }
+            const seq = ++this.speakSeq;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(germanWord);
+            utter.lang = (this.voice && this.voice.lang) || 'uk-UA';
+            if (this.voice) {
+              utter.voice = this.voice;
+            }
+            utter.rate = 0.92;
+            utter.pitch = 1.15;
+            this.isSpeaking = true;
+            const finish = () => {
+              if (seq === this.speakSeq) {
+                this.isSpeaking = false;
+              }
+              if (typeof onDone === 'function') onDone();
+            };
+            utter.onend = finish;
+            utter.onerror = finish;
+            window.speechSynthesis.speak(utter);
+            return true;
+          } catch (err) {
+            this.isSpeaking = false;
+            if (typeof onDone === 'function') onDone();
+            return false;
+          }
+        }
+      }
+
+      // =========================================================================
+      // 3. PARTICLE, CONFETTI & RETRO GAME-OVER PIXEL DROPS
+      // =========================================================================
+      class ConfettiPiece {
+        constructor(width, height) {
+          this.reset(width, height);
+        }
+
+        reset(width, height) {
+          const colors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93', '#FF924C', '#FF70A6'];
+          this.color = colors[Math.floor(Math.random() * colors.length)];
+          this.w = 8 + Math.random() * 10;
+          this.h = 5 + Math.random() * 7;
+          this.shape = Math.random() < 0.35 ? 'circle' : 'rect';
+          this.x = Math.random() * width;
+          this.y = -20 - Math.random() * height * 0.4;
+          this.vx = (Math.random() - 0.5) * 2.6;
+          this.vy = 2.2 + Math.random() * 3.8;
+          this.gravity = 0.16;
+          this.drag = 0.985;
+          this.rotation = Math.random() * Math.PI * 2;
+          this.vRot = (Math.random() - 0.5) * 0.22;
+          this.swayPhase = Math.random() * Math.PI * 2;
+          this.swaySpeed = 0.04 + Math.random() * 0.05;
+          this.alpha = 1;
+        }
+
+        update(width, height, dt = 1 / 60) {
+          const step = dt * 60;
+          const drag = Math.pow(this.drag, step);
+          this.vx = this.vx * drag + Math.sin(this.swayPhase) * 0.08 * step;
+          this.vy = this.vy * drag + this.gravity * step;
+          this.swayPhase += this.swaySpeed * step;
+          this.x += this.vx * step;
+          this.y += this.vy * step;
+          this.rotation += this.vRot * step;
+
+          if (this.y > height + 30) {
+            this.reset(width, height);
+          }
+          if (this.x < -30) this.x = width + 30;
+          if (this.x > width + 30) this.x = -30;
+        }
+
+        draw(ctx) {
+          if (this.alpha <= 0) return;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, this.alpha));
+          ctx.translate(this.x, this.y);
+          ctx.rotate(this.rotation);
+          ctx.fillStyle = this.color;
+
+          if (this.shape === 'circle') {
+            ctx.beginPath();
+            ctx.arc(0, 0, this.w * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+          }
+          ctx.restore();
+        }
+      }
+
+      class GameOverPixelDrop {
+        constructor(width, height) {
+          this.reset(width, height, true);
+        }
+
+        reset(width, height, initial = false) {
+          const colors = ['#94A3B8', '#CBD5E1', '#FCA5A5', '#FDBA74', '#A5B4FC'];
+          this.color = colors[Math.floor(Math.random() * colors.length)];
+          this.size = 6 + Math.floor(Math.random() * 3) * 3; // crisp pixel block size
+          this.x = Math.random() * width;
+          this.y = initial ? -Math.random() * height : -24;
+          this.vy = 1.3 + Math.random() * 2.2;
+          this.phase = Math.random() * Math.PI * 2;
+          this.alpha = 0.55 + Math.random() * 0.35;
+          this.isMiniHeart = Math.random() < 0.35;
+        }
+
+        update(width, height, dt = 1 / 60) {
+          const step = dt * 60;
+          this.phase += 0.04 * step;
+          this.x += Math.sin(this.phase) * 0.6 * step;
+          this.y += this.vy * step;
+          if (this.y > height + 24) {
+            this.reset(width, height, false);
+          }
+        }
+
+        draw(ctx) {
+          ctx.save();
+          ctx.globalAlpha = this.alpha;
+          ctx.fillStyle = this.color;
+          const px = Math.round(this.x);
+          const py = Math.round(this.y);
+          const u = Math.max(2, Math.round(this.size / 3));
+
+          if (this.isMiniHeart) {
+            // Tiny broken/faded 8-bit pixel heart
+            ctx.fillRect(px - u * 2, py - u, u, u);
+            ctx.fillRect(px + u, py - u, u, u);
+            ctx.fillRect(px - u * 2, py, u * 4, u);
+            ctx.fillRect(px - u, py + u, u * 2, u);
+          } else {
+            ctx.fillRect(px, py, u * 2, u * 2);
+          }
+          ctx.restore();
+        }
+      }
+
+      class SparkleParticle {
+        constructor(x, y, color) {
+          this.x = x;
+          this.y = y;
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.5 + Math.random() * 4.5;
+          this.vx = Math.cos(angle) * speed;
+          this.vy = Math.sin(angle) * speed - 1.2;
+          this.radius = 3 + Math.random() * 4;
+          this.color = color || '#FFD000';
+          this.life = 1.0;
+          this.decay = 0.025 + Math.random() * 0.02;
+        }
+
+        update(dt = 1 / 60) {
+          const step = dt * 60;
+          this.x += this.vx * step;
+          this.y += this.vy * step;
+          this.vy += 0.08 * step;
+          this.life -= this.decay * step;
+        }
+
+        draw(ctx) {
+          if (this.life <= 0) return;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, this.life);
+          ctx.translate(this.x, this.y);
+          ctx.fillStyle = this.color;
+
+          const r = this.radius * (0.6 + this.life * 0.6);
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const rad = i % 2 === 0 ? r * 1.4 : r * 0.45;
+            const a = (i * Math.PI) / 4;
+            const px = Math.cos(a) * rad;
+            const py = Math.sin(a) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 4. MAIN GAME CONTROLLER & RENDERER
+      // =========================================================================
+      class WochentageGame {
+        constructor(canvas, replayBtn, replayBtnLabel, toastEl) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d');
+          this.replayBtn = replayBtn;
+          this.replayBtnLabel = replayBtnLabel;
+          this.toastEl = toastEl;
+          this.sound = new SoundEngine();
+
+          this.hasMatter = typeof window.Matter !== 'undefined' && Boolean(window.Matter.Engine);
+          this.hasGsap = typeof window.gsap !== 'undefined';
+
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+          // Game modes: 'sequence' (1..7) | 'neighbors' (Davor & Danach) | 'listen' (Hören & Ordnen) | 'diary' (Schulheft)
+          this.gameMode = 'sequence';
+          this.anchorDayIndex = 2;
+          this.neighborRound = 1;
+          this.neighborTotalRounds = 5;
+
+          // Voice-guided 'listen' & 'diary' mode state
+          this.listenQueue = [];
+          this.listenStep = 0;
+          this.targetListenDayIndex = 0;
+          this.repeatVoiceBtn = null;
+          this.repeatVoicePulse = 0;
+          this.listenSpeakTimer = null;
+          this.roundTransitionTimer = null;
+          this.isTransitioning = false;
+
+          // School Diary ('diary' / Hausaufgabenheft) state
+          this.diaryLayout = null;
+          this.diaryEntriesBounds = [];
+          this.diarySolved = [false, false, false, false, false];
+          this.diaryRevealScale = [0, 0, 0, 0, 0];
+          this.diaryWiggle = [0, 0, 0, 0, 0, 0];
+          this.hoveredDiaryEntry = null;
+
+          // 8-bit 3-Heart Lives system
+          this.maxLives = 3;
+          this.lives = 3;
+          this.heartFlashes = [0, 0, 0];
+          this.heartsAnchor = { x: 0, y: 18, gap: 8 };
+          this.screenShake = 0;
+
+          // Completion & Game Over state
+          this.isCompleted = false;
+          this.isGameOver = false;
+          this.celebrationTime = 0;
+          this.gameOverTime = 0;
+          this.time = 0;
+
+          this.matterEngine = null;
+          this.matterWorld = null;
+          this.walls = [];
+          this.scatterBounds = { left: 16, right: 800, top: 240, bottom: 600 };
+
+          this.slots = [];
+          this.cards = [];
+          this.hudButtons = [];
+
+          // Dragging / tap-to-select state
+          this.draggingCard = null;
+          this.activePointerId = null;
+          this.dragOffset = { x: 0, y: 0 };
+          this.pointerDownPos = { x: 0, y: 0 };
+          this.hasDraggedCard = false;
+          this.selectedCard = null;
+          this.hoveredCard = null;
+          this.hoveredSlot = null;
+          this.hoveredRepeatBtn = false;
+
+          // Visual effects
+          this.confetti = [];
+          this.gameOverDrops = [];
+          this.sparkles = [];
+          this.clouds = [
+            { xRatio: 0.12, yRatio: 0.14, scale: 0.85, speed: 0.008 },
+            { xRatio: 0.52, yRatio: 0.11, scale: 0.68, speed: 0.006 },
+            { xRatio: 0.84, yRatio: 0.16, scale: 0.92, speed: 0.009 }
+          ];
+
+          this.toastTimeout = null;
+
+          this._initPhysicsWorld();
+          this._bindEvents();
+          this.resize();
+          this.startNewRound(true);
+          this._loop();
+        }
+
+        _initPhysicsWorld() {
+          if (!this.hasMatter) return;
+          try {
+            const Matter = window.Matter;
+            this.matterEngine = Matter.Engine.create();
+            this.matterEngine.gravity.x = 0;
+            this.matterEngine.gravity.y = 0;
+            this.matterWorld = this.matterEngine.world;
+          } catch (err) {
+            this.hasMatter = false;
+            this.matterEngine = null;
+            this.matterWorld = null;
+          }
+        }
+
+        _rebuildArenaWalls() {
+          if (!this.hasMatter || !this.matterWorld) return;
+          const Matter = window.Matter;
+
+          for (const w of this.walls) {
+            Matter.Composite.remove(this.matterWorld, w);
+          }
+          this.walls = [];
+
+          const { left, right, top, bottom } = this.scatterBounds;
+          const thickness = 80;
+          const centerX = (left + right) / 2;
+          const arenaW = Math.max(120, right - left);
+          const arenaH = Math.max(120, bottom - top);
+
+          const wallOpts = {
+            isStatic: true,
+            restitution: 0.45,
+            friction: 0.2
+          };
+
+          const topWall = Matter.Bodies.rectangle(centerX, top - thickness / 2, arenaW + thickness * 2, thickness, wallOpts);
+          const bottomWall = Matter.Bodies.rectangle(centerX, bottom + thickness / 2, arenaW + thickness * 2, thickness, wallOpts);
+          const leftWall = Matter.Bodies.rectangle(left - thickness / 2, (top + bottom) / 2, thickness, arenaH + thickness * 2, wallOpts);
+          const rightWall = Matter.Bodies.rectangle(right + thickness / 2, (top + bottom) / 2, thickness, arenaH + thickness * 2, wallOpts);
+
+          this.walls = [topWall, bottomWall, leftWall, rightWall];
+          Matter.Composite.add(this.matterWorld, this.walls);
+        }
+
+        _createCardPhysicsBody(card, cx, cy, angle) {
+          if (!this.hasMatter || !this.matterWorld) return null;
+          const Matter = window.Matter;
+          const radius = Math.max(10, Math.min(20, card.w * 0.16));
+          const body = Matter.Bodies.rectangle(cx, cy, card.w, card.h, {
+            chamfer: { radius },
+            restitution: 0.35,
+            friction: 0.25,
+            frictionAir: 0.18,
+            density: 0.002,
+            angle
+          });
+          Matter.Composite.add(this.matterWorld, body);
+          return body;
+        }
+
+        _setBodyActive(card, active) {
+          if (!card || !card.body || !this.hasMatter) return;
+          const Matter = window.Matter;
+          Matter.Body.setVelocity(card.body, { x: 0, y: 0 });
+          Matter.Body.setAngularVelocity(card.body, 0);
+          Matter.Body.setStatic(card.body, !active);
+        }
+
+        _getBeforeIndex(index) {
+          return WochentageRules.getBeforeIndex(index);
+        }
+
+        _getAfterIndex(index) {
+          return WochentageRules.getAfterIndex(index);
+        }
+
+        _getModeButtonLabel() {
+          if (this.gameMode === 'sequence') return '🎮 Режим: 1–7';
+          if (this.gameMode === 'neighbors') return '🎮 До і після';
+          if (this.gameMode === 'listen') return '🎮 Слухай і складай';
+          return '🎮 Щоденник';
+        }
+
+        _bindEvents() {
+          window.addEventListener('resize', () => this.resize());
+          window.addEventListener('orientationchange', () => {
+            setTimeout(() => this.resize(), 120);
+          });
+
+          if (this.replayBtn) {
+            this.replayBtn.addEventListener('click', () => {
+              this.sound.playTap();
+              this.startNewRound(true);
+            });
+          }
+
+          this.canvas.addEventListener('pointerdown', (e) => this._onPointerDown(e));
+          this.canvas.addEventListener('pointermove', (e) => this._onPointerMove(e));
+          window.addEventListener('pointerup', (e) => this._onPointerUp(e));
+          window.addEventListener('pointercancel', (e) => this._onPointerUp(e));
+        }
+
+        resize() {
+          // Measure actual rendered canvas CSS box so 100dvh / mobile browser bars never skew hit coordinates
+          const rect = this.canvas.getBoundingClientRect();
+          this.width = Math.max(320, Math.round(rect.width || window.innerWidth));
+          this.height = Math.max(260, Math.round(rect.height || window.innerHeight));
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+          this.canvas.width = Math.round(this.width * this.dpr);
+          this.canvas.height = Math.round(this.height * this.dpr);
+
+          this._computeLayout();
+          this._render();
+        }
+
+        _computeLayout() {
+          const isCompact = this.width < 780;
+
+          // 1. 8-bit Hearts Indicator pinned at Top-Right
+          const heartUnit = isCompact ? 2.4 : 2.9; // 11x10 pixel grid -> ~26px or ~32px wide
+          const heartW = Math.round(11 * heartUnit);
+          const heartH = Math.round(10 * heartUnit);
+          const heartGap = isCompact ? 6 : 8;
+          const totalHeartsW = heartW * this.maxLives + heartGap * (this.maxLives - 1);
+          const rightMargin = isCompact ? 14 : 22;
+
+          this.heartsAnchor = {
+            x: this.width - rightMargin - totalHeartsW,
+            y: isCompact ? 14 : 20,
+            unit: heartUnit,
+            heartW,
+            heartH,
+            gap: heartGap,
+            totalW: totalHeartsW
+          };
+
+          // 2. HUD Buttons (Mode cycle, Sound toggle, New/Shuffle — 2-Code button removed)
+          const btnGap = isCompact ? 6 : 10;
+          const btnH = isCompact ? 34 : 38;
+          const rawButtons = [
+            { id: 'mode', label: this._getModeButtonLabel(), active: this.gameMode !== 'sequence' },
+            { id: 'sound', label: this.sound.enabled ? '🔊 Звук' : '🔇 Тиша', active: this.sound.enabled },
+            { id: 'shuffle', label: '🔀 Нова', active: false }
+          ];
+
+          this.ctx.save();
+          this.ctx.font = `800 ${isCompact ? 12 : 13}px 'Nunito', sans-serif`;
+
+          let totalHudW = 0;
+          const measured = rawButtons.map((b) => {
+            const w = Math.max(isCompact ? 56 : 68, Math.ceil(this.ctx.measureText(b.label).width) + (isCompact ? 18 : 24));
+            totalHudW += w;
+            return { ...b, w, h: btnH };
+          });
+          totalHudW += btnGap * Math.max(0, measured.length - 1);
+          this.ctx.restore();
+
+          const hudY = isCompact ? 58 : 16;
+          let cursorX = isCompact
+            ? Math.max(14, this.width - totalHudW - 14)
+            : Math.max(260, this.heartsAnchor.x - totalHudW - 18);
+
+          if (isCompact && totalHudW > this.width - 28) {
+            cursorX = 14;
+          }
+
+          this.hudButtons = measured.map((b) => {
+            const item = { ...b, x: cursorX, y: hudY };
+            cursorX += b.w + btnGap;
+            return item;
+          });
+
+          const topReserved = isCompact ? hudY + btnH + 12 : 84;
+          const bottomReserved = (this.isCompleted || this.isGameOver) ? Math.round(this.height * 0.24) : 20;
+          const availW = this.width - 32;
+          const availH = Math.max(240, this.height - topReserved - bottomReserved);
+
+          if (this.gameMode === 'diary') {
+            this.anchorSlot = null;
+            this.slots = [];
+
+            const rBtnW = Math.min(this.width - 36, isCompact ? 228 : 260);
+            const rBtnH = isCompact ? 38 : 44;
+            const rBtnY = topReserved + 2;
+            this.repeatVoiceBtn = {
+              x: (this.width - rBtnW) / 2,
+              y: rBtnY,
+              w: rBtnW,
+              h: rBtnH
+            };
+
+            const diaryTop = rBtnY + rBtnH + (isCompact ? 8 : 12);
+            const diaryAvailH = Math.max(200, this.height - diaryTop - Math.max(14, bottomReserved * 0.45));
+            const diaryAvailW = Math.max(296, this.width - (isCompact ? 16 : 44));
+
+            // Keep realistic open double-page notebook aspect ratio (~1.38 : 1), fitting comfortably on screen
+            const spreadW = Math.min(diaryAvailW, diaryAvailH * 1.48, 980);
+            const spreadH = Math.min(diaryAvailH, Math.max(210, spreadW * 0.72));
+            const spreadX = (this.width - spreadW) / 2;
+            const spreadY = diaryTop + Math.max(0, (diaryAvailH - spreadH) * 0.38);
+
+            const spineW = Math.max(16, Math.min(34, spreadW * 0.042));
+            const pageW = (spreadW - spineW) / 2;
+            const headerH = Math.max(32, Math.min(58, spreadH * 0.13));
+            const padOuter = Math.max(6, spreadW * 0.015);
+            const padInner = Math.max(6, spreadW * 0.014);
+            const padBottom = Math.max(8, spreadH * 0.03);
+            const rowGap = Math.max(6, spreadH * 0.024);
+            const rowsAreaH = spreadH - headerH - padBottom;
+            const boxH = (rowsAreaH - rowGap * 2) / 3;
+            const tabW = Math.max(18, Math.min(36, pageW * 0.105));
+            const tabGap = Math.max(3, pageW * 0.012);
+            const tableW = pageW - padOuter - padInner - tabW - tabGap;
+
+            this.diaryLayout = {
+              x: spreadX,
+              y: spreadY,
+              w: spreadW,
+              h: spreadH,
+              spineW,
+              pageW,
+              headerH,
+              leftPageX: spreadX,
+              rightPageX: spreadX + pageW + spineW,
+              spineX: spreadX + pageW
+            };
+
+            this.diaryEntriesBounds = DIARY_ENTRIES.map((entry) => {
+              const rowY = spreadY + headerH + entry.row * (boxH + rowGap);
+              if (entry.side === 'left') {
+                const tabX = spreadX + padOuter;
+                const tableX = tabX + tabW + tabGap;
+                return {
+                  ...entry,
+                  tabRect: { x: tabX, y: rowY + boxH * 0.05, w: tabW, h: boxH * 0.9 },
+                  tableRect: { x: tableX, y: rowY, w: tableW, h: boxH },
+                  hitRect: { x: tabX - 4, y: rowY - 2, w: tabW + tabGap + tableW + 8, h: boxH + 4 }
+                };
+              } else {
+                const rightPageX = spreadX + pageW + spineW;
+                const tableX = rightPageX + padInner;
+                const tabX = tableX + tableW + tabGap;
+                return {
+                  ...entry,
+                  tabRect: { x: tabX, y: rowY + boxH * 0.05, w: tabW, h: boxH * 0.9 },
+                  tableRect: { x: tableX, y: rowY, w: tableW, h: boxH },
+                  hitRect: { x: tableX - 4, y: rowY - 2, w: tableW + tabGap + tabW + 8, h: boxH + 4 }
+                };
+              }
+            });
+          } else if (this.gameMode === 'neighbors') {
+            this.diaryLayout = null;
+            this.diaryEntriesBounds = [];
+            this.repeatVoiceBtn = null;
+            const cardW = Math.max(76, Math.min(132, availW * 0.22, availH * 0.28));
+            const cardH = Math.max(96, Math.min(168, cardW * 1.28, availH * 0.34));
+            const slotGap = Math.max(12, Math.min(28, availW * 0.035));
+            const totalRowW = cardW * 3 + slotGap * 2;
+            const rowStartX = (this.width - totalRowW) / 2;
+            const rowY = topReserved + Math.max(8, availH * 0.03);
+
+            const beforeIdx = this._getBeforeIndex(this.anchorDayIndex);
+            const afterIdx = this._getAfterIndex(this.anchorDayIndex);
+            const prevOccupants = this.slots.map((s) => s.occupantCard);
+
+            this.slots = [
+              {
+                index: 0,
+                label: 'ДО',
+                expectedDayIndex: beforeIdx,
+                x: rowStartX,
+                y: rowY,
+                w: cardW,
+                h: cardH,
+                occupantCard: prevOccupants[0] || null,
+                pulse: 0
+              },
+              {
+                index: 1,
+                label: 'ПІСЛЯ',
+                expectedDayIndex: afterIdx,
+                x: rowStartX + (cardW + slotGap) * 2,
+                y: rowY,
+                w: cardW,
+                h: cardH,
+                occupantCard: prevOccupants[1] || null,
+                pulse: 0
+              }
+            ];
+
+            this.anchorSlot = {
+              x: rowStartX + cardW + slotGap,
+              y: rowY,
+              w: cardW,
+              h: cardH
+            };
+
+            this.scatterBounds = {
+              left: 16,
+              right: this.width - 16,
+              top: rowY + cardH + Math.max(18, availH * 0.05),
+              bottom: this.height - bottomReserved
+            };
+
+            for (const card of this.cards) {
+              if (card.placedSlotIndex !== null && this.slots[card.placedSlotIndex]) {
+                const s = this.slots[card.placedSlotIndex];
+                s.occupantCard = card;
+                card.w = cardW;
+                card.h = cardH;
+                card.x = s.x + (s.w - card.w) / 2;
+                card.y = s.y + (s.h - card.h) / 2;
+              } else {
+                card.w = cardW;
+                card.h = cardH;
+                card.x = Math.max(this.scatterBounds.left, Math.min(this.scatterBounds.right - card.w, card.x));
+                card.y = Math.max(this.scatterBounds.top, Math.min(this.scatterBounds.bottom - card.h, card.y));
+              }
+            }
+          } else {
+            // 'sequence' (1..7) and 'listen' (Hören & Ordnen) both use the 7 ordered day slots
+            this.diaryLayout = null;
+            this.diaryEntriesBounds = [];
+            this.anchorSlot = null;
+            const isListen = this.gameMode === 'listen';
+            const twoRows = this.width < 600;
+            const cols = twoRows ? 4 : 7;
+            const rows = twoRows ? 2 : 1;
+            const slotGap = isCompact ? 8 : 12;
+
+            const slotAreaRatio = isListen ? 0.38 : 0.44;
+            const maxSlotWByCols = (availW - slotGap * (cols - 1)) / cols;
+            const maxSlotHByRows = (availH * slotAreaRatio - slotGap * (rows - 1)) / rows;
+            const slotW = Math.max(58, Math.min(116, maxSlotWByCols, maxSlotHByRows * 0.84));
+            const slotH = Math.max(76, Math.min(146, slotW * 1.26));
+
+            const prevOccupants = this.slots.map((s) => s.occupantCard);
+            const nextSlots = [];
+
+            for (let i = 0; i < 7; i++) {
+              const r = twoRows ? Math.floor(i / 4) : 0;
+              const c = twoRows ? i % 4 : i;
+              const itemsInRow = twoRows ? (r === 0 ? 4 : 3) : 7;
+              const rowW = itemsInRow * slotW + (itemsInRow - 1) * slotGap;
+              const rowStartX = (this.width - rowW) / 2;
+              const slotX = rowStartX + c * (slotW + slotGap);
+              const slotY = topReserved + r * (slotH + slotGap);
+
+              nextSlots.push({
+                index: i,
+                label: `ДЕНЬ ${i + 1}`,
+                expectedDayIndex: i,
+                x: slotX,
+                y: slotY,
+                w: slotW,
+                h: slotH,
+                occupantCard: prevOccupants[i] || null,
+                pulse: 0
+              });
+            }
+            this.slots = nextSlots;
+
+            const slotsBottom = this.slots[this.slots.length - 1].y + slotH;
+
+            // Dedicated Repeat-Day Voice Button in 'listen' mode
+            if (isListen) {
+              const rBtnW = Math.min(this.width - 36, isCompact ? 236 : 268);
+              const rBtnH = isCompact ? 42 : 48;
+              const rBtnY = slotsBottom + (isCompact ? 10 : 14);
+              this.repeatVoiceBtn = {
+                x: (this.width - rBtnW) / 2,
+                y: rBtnY,
+                w: rBtnW,
+                h: rBtnH
+              };
+              this.scatterBounds = {
+                left: 16,
+                right: this.width - 16,
+                top: rBtnY + rBtnH + (isCompact ? 10 : 14),
+                bottom: this.height - bottomReserved
+              };
+            } else {
+              this.repeatVoiceBtn = null;
+              this.scatterBounds = {
+                left: 16,
+                right: this.width - 16,
+                top: slotsBottom + Math.max(16, availH * 0.05),
+                bottom: this.height - bottomReserved
+              };
+            }
+
+            for (const card of this.cards) {
+              if (card.placedSlotIndex !== null && this.slots[card.placedSlotIndex]) {
+                const s = this.slots[card.placedSlotIndex];
+                s.occupantCard = card;
+                card.w = slotW;
+                card.h = slotH;
+                card.x = s.x + (s.w - card.w) / 2;
+                card.y = s.y + (s.h - card.h) / 2;
+              } else {
+                card.w = slotW;
+                card.h = slotH;
+                card.x = Math.max(this.scatterBounds.left, Math.min(this.scatterBounds.right - card.w, card.x));
+                card.y = Math.max(this.scatterBounds.top, Math.min(this.scatterBounds.bottom - card.h, card.y));
+              }
+            }
+          }
+
+          // Keep physics bodies synchronized with resized card sizes/positions
+          if (this.hasMatter && this.matterWorld) {
+            for (const card of this.cards) {
+              if (card.body) {
+                window.Matter.Composite.remove(this.matterWorld, card.body);
+                card.body = this._createCardPhysicsBody(
+                  card,
+                  card.x + card.w / 2,
+                  card.y + card.h / 2,
+                  card.rotation
+                );
+                if (card.placedSlotIndex !== null || card.isDragging) {
+                  this._setBodyActive(card, false);
+                }
+              }
+            }
+          }
+
+          this._rebuildArenaWalls();
+        }
+
+        _shuffleArray(arr) {
+          const copy = [...arr];
+          for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+          }
+          return copy;
+        }
+
+        startNewRound(resetSeries = true) {
+          if (this.listenSpeakTimer) {
+            clearTimeout(this.listenSpeakTimer);
+            this.listenSpeakTimer = null;
+          }
+          if (this.roundTransitionTimer) {
+            clearTimeout(this.roundTransitionTimer);
+            this.roundTransitionTimer = null;
+          }
+          this.isTransitioning = false;
+          this.sound.cancelSpeech();
+
+          this.isCompleted = false;
+          this.isGameOver = false;
+          this.celebrationTime = 0;
+          this.gameOverTime = 0;
+          this.screenShake = 0;
+          this.confetti = [];
+          this.gameOverDrops = [];
+          this.sparkles = [];
+          this.draggingCard = null;
+          this.activePointerId = null;
+          this.selectedCard = null;
+          this.hoveredSlot = null;
+
+          if (resetSeries) {
+            this.lives = this.maxLives;
+            this.heartFlashes = [0, 0, 0];
+            if (this.gameMode === 'neighbors') {
+              this.neighborRound = 1;
+            }
+          }
+
+          if (this.replayBtn) {
+            this.replayBtn.classList.remove('visible', 'game-over-mode');
+            this.replayBtn.disabled = true;
+            this.replayBtn.setAttribute('aria-hidden', 'true');
+          }
+
+          if (this.hasMatter && this.matterWorld) {
+            for (const c of this.cards) {
+              if (c.body) {
+                window.Matter.Composite.remove(this.matterWorld, c.body);
+              }
+            }
+          }
+
+          this.cards = [];
+          this.slots = [];
+          this.hoveredDiaryEntry = null;
+
+          if (this.gameMode === 'diary') {
+            this.diarySolved = [false, false, false, false, false];
+            this.diaryRevealScale = [0, 0, 0, 0, 0];
+            this.diaryWiggle = [0, 0, 0, 0, 0, 0];
+            this.listenQueue = this._shuffleArray([0, 1, 2, 3, 4]); // Montag..Freitag
+            this.listenStep = 0;
+            this.targetListenDayIndex = this.listenQueue[0];
+            this._computeLayout();
+
+            this._scheduleSpeakCurrentTarget(380);
+            this._render();
+            return;
+          }
+
+          if (this.gameMode === 'neighbors') {
+            const nextAnchor = Math.floor(Math.random() * DAYS_DATA.length);
+            this.anchorDayIndex =
+              nextAnchor === this.anchorDayIndex && DAYS_DATA.length > 1
+                ? (nextAnchor + 1) % DAYS_DATA.length
+                : nextAnchor;
+          } else if (this.gameMode === 'listen') {
+            this.listenQueue = this._shuffleArray([0, 1, 2, 3, 4, 5, 6]);
+            this.listenStep = 0;
+            this.targetListenDayIndex = this.listenQueue[0];
+          }
+
+          this._computeLayout();
+
+          let pool = this._shuffleArray(DAYS_DATA);
+          if (this.gameMode === 'neighbors') {
+            pool = this._shuffleArray(
+              DAYS_DATA.filter((d) => d.index !== this.anchorDayIndex)
+            );
+          }
+
+          const cardW = this.slots[0]?.w || 96;
+          const cardH = this.slots[0]?.h || 120;
+          const arenaW = Math.max(cardW + 20, this.scatterBounds.right - this.scatterBounds.left);
+          const arenaH = Math.max(cardH + 20, this.scatterBounds.bottom - this.scatterBounds.top);
+
+          this.cards = pool.map((day, idx) => {
+            const cols = Math.min(pool.length, Math.max(2, Math.floor(arenaW / (cardW * 0.92))));
+            const row = Math.floor(idx / cols);
+            const col = idx % cols;
+            const cellW = arenaW / cols;
+            const cellH = arenaH / Math.max(1, Math.ceil(pool.length / cols));
+
+            const jitterX = (Math.random() - 0.5) * Math.max(0, cellW - cardW) * 0.65;
+            const jitterY = (Math.random() - 0.5) * Math.max(0, cellH - cardH) * 0.55;
+
+            const x = Math.max(
+              this.scatterBounds.left,
+              Math.min(this.scatterBounds.right - cardW, this.scatterBounds.left + col * cellW + (cellW - cardW) / 2 + jitterX)
+            );
+            const y = Math.max(
+              this.scatterBounds.top,
+              Math.min(this.scatterBounds.bottom - cardH, this.scatterBounds.top + row * cellH + (cellH - cardH) / 2 + jitterY)
+            );
+            const rotation = (Math.random() - 0.5) * 0.22;
+
+            const card = {
+              id: `${day.code}-${idx}`,
+              day,
+              x,
+              y,
+              w: cardW,
+              h: cardH,
+              rotation,
+              scaleX: 1,
+              scaleY: 1,
+              alpha: 1,
+              placedSlotIndex: null,
+              isDragging: false,
+              returning: false,
+              wiggleTime: 0,
+              body: null
+            };
+
+            card.body = this._createCardPhysicsBody(card, x + cardW / 2, y + cardH / 2, rotation);
+            return card;
+          });
+
+          if (this.hasGsap) {
+            window.gsap.from(this.cards, {
+              scaleX: 0.5,
+              scaleY: 0.5,
+              alpha: 0,
+              duration: 0.35,
+              stagger: 0.045,
+              ease: 'back.out(1.7)'
+            });
+          }
+
+          // Automatically speak the first target day when entering/starting 'listen' mode
+          if (this.gameMode === 'listen') {
+            this._scheduleSpeakCurrentTarget(380);
+          }
+
+          this._render();
+        }
+
+        _scheduleSpeakCurrentTarget(delayMs = 300) {
+          if (this.listenSpeakTimer) {
+            clearTimeout(this.listenSpeakTimer);
+          }
+          this.listenSpeakTimer = setTimeout(() => {
+            if ((this.gameMode === 'listen' || this.gameMode === 'diary') && !this.isCompleted && !this.isGameOver && !this.isTransitioning) {
+              this._speakCurrentListenTarget(false);
+            }
+          }, delayMs);
+        }
+
+        _speakCurrentListenTarget(userInitiated = false) {
+          if ((this.gameMode !== 'listen' && this.gameMode !== 'diary') || this.isCompleted || this.isGameOver) return;
+          const targetDay = DAYS_DATA[this.targetListenDayIndex];
+          if (!targetDay) return;
+
+          this.repeatVoicePulse = 1.0;
+          if (!this.sound.enabled) {
+            if (userInitiated) {
+              this._showToast(`Звук вимкнено — шукаємо день: ${targetDay.german}`, 2200);
+            }
+            return;
+          }
+          const spoke = this.sound.speakGermanDay(targetDay.german);
+          if (!spoke || !this.sound.hasGermanVoice()) {
+            this._showToast(`Шукаємо день: ${targetDay.german}`, 2200);
+          }
+        }
+
+        _showToast(message, durationMs = 1600) {
+          if (!this.toastEl) return;
+          this.toastEl.textContent = message;
+          this.toastEl.classList.add('show');
+          if (this.toastTimeout) {
+            clearTimeout(this.toastTimeout);
+          }
+          this.toastTimeout = setTimeout(() => {
+            this.toastEl.classList.remove('show');
+          }, durationMs);
+        }
+
+        _loop() {
+          let lastTime = performance.now();
+          const tick = (now) => {
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+            lastTime = now;
+            this._update(dt);
+            this._render();
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }
+
+        _update(dt) {
+          this.time += dt;
+
+          if (this.screenShake > 0) {
+            this.screenShake = Math.max(0, this.screenShake - dt);
+          }
+
+          if (this.repeatVoicePulse > 0) {
+            this.repeatVoicePulse = Math.max(0, this.repeatVoicePulse - dt * 1.4);
+          }
+
+          for (let i = 0; i < this.heartFlashes.length; i++) {
+            if (this.heartFlashes[i] > 0) {
+              this.heartFlashes[i] = Math.max(0, this.heartFlashes[i] - dt * 2.2);
+            }
+          }
+
+          if (this.gameMode === 'diary') {
+            for (let i = 0; i < this.diaryWiggle.length; i++) {
+              if (this.diaryWiggle[i] > 0) {
+                this.diaryWiggle[i] = Math.max(0, this.diaryWiggle[i] - dt);
+              }
+            }
+            for (let i = 0; i < this.diaryRevealScale.length; i++) {
+              if (this.diarySolved[i] && this.diaryRevealScale[i] < 1) {
+                this.diaryRevealScale[i] = Math.min(1, this.diaryRevealScale[i] + dt * 5.5);
+              }
+            }
+          }
+
+          for (const cloud of this.clouds) {
+            cloud.xRatio += cloud.speed * dt;
+            if (cloud.xRatio > 1.15) {
+              cloud.xRatio = -0.15;
+            }
+          }
+
+          for (const slot of this.slots) {
+            if (slot.pulse > 0) {
+              slot.pulse = Math.max(0, slot.pulse - dt * 2.5);
+            }
+          }
+
+          if (this.hasMatter && this.matterEngine && !this.isGameOver && this.cards.length > 0) {
+            window.Matter.Engine.update(this.matterEngine, dt * 1000);
+          }
+
+          for (const card of this.cards) {
+            if (card.wiggleTime > 0) {
+              card.wiggleTime = Math.max(0, card.wiggleTime - dt);
+            }
+
+            if (
+              !this.isGameOver &&
+              !card.isDragging &&
+              !card.returning &&
+              card.placedSlotIndex === null &&
+              card.body &&
+              this.hasMatter &&
+              !card.body.isStatic
+            ) {
+              const clampedX = Math.max(
+                this.scatterBounds.left,
+                Math.min(this.scatterBounds.right - card.w, card.body.position.x - card.w / 2)
+              );
+              const clampedY = Math.max(
+                this.scatterBounds.top,
+                Math.min(this.scatterBounds.bottom - card.h, card.body.position.y - card.h / 2)
+              );
+              card.x = clampedX;
+              card.y = clampedY;
+              card.rotation = Math.max(-0.32, Math.min(0.32, card.body.angle));
+            }
+          }
+
+          for (let i = this.sparkles.length - 1; i >= 0; i--) {
+            this.sparkles[i].update(dt);
+            if (this.sparkles[i].life <= 0) {
+              this.sparkles.splice(i, 1);
+            }
+          }
+
+          if (this.isCompleted) {
+            this.celebrationTime += dt;
+            for (const piece of this.confetti) {
+              piece.update(this.width, this.height, dt);
+            }
+          }
+
+          if (this.isGameOver) {
+            this.gameOverTime += dt;
+            for (const drop of this.gameOverDrops) {
+              drop.update(this.width, this.height, dt);
+            }
+          }
+        }
+
+        _render() {
+          const ctx = this.ctx;
+          ctx.save();
+          ctx.scale(this.dpr, this.dpr);
+          ctx.clearRect(0, 0, this.width, this.height);
+
+          // Apply retro 8-bit screen shake when losing a life
+          if (this.screenShake > 0) {
+            const mag = this.screenShake * 18;
+            ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+          }
+
+          this._drawBackground(ctx);
+          this._drawHeader(ctx);
+          this._drawLivesHearts(ctx);
+          this._drawHudButtons(ctx);
+          if (this.gameMode === 'diary') {
+            this._drawRepeatVoiceButton(ctx);
+            this._drawSchoolDiary(ctx);
+          } else {
+            this._drawSlots(ctx);
+            this._drawCenterAnchorCard(ctx);
+            this._drawRepeatVoiceButton(ctx);
+            this._drawCards(ctx);
+          }
+          this._drawSparkles(ctx);
+
+          if (this.isCompleted) {
+            this._drawConfetti(ctx);
+            this._drawCelebrationBanner(ctx);
+          } else if (this.isGameOver) {
+            this._drawGameOverOverlay(ctx);
+          }
+
+          ctx.restore();
+        }
+
+        _drawBackground(ctx) {
+          for (const c of this.clouds) {
+            const cx = c.xRatio * this.width;
+            const cy = c.yRatio * this.height;
+            const r = 24 * c.scale * Math.min(1.2, Math.max(0.75, this.width / 900));
+
+            ctx.save();
+            ctx.fillStyle = this.isGameOver ? 'rgba(203, 213, 225, 0.7)' : 'rgba(255, 255, 255, 0.78)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.arc(cx + r * 0.85, cy + r * 0.12, r * 0.78, 0, Math.PI * 2);
+            ctx.arc(cx - r * 0.85, cy + r * 0.15, r * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        _drawHeader(ctx) {
+          const isCompact = this.width < 780;
+          const titleSize = isCompact ? 19 : 27;
+          const subtitleSize = isCompact ? 11 : 13;
+          const leftPad = isCompact ? 14 : 22;
+          const topPad = isCompact ? 21 : 28;
+          const maxTitleW = Math.max(160, this.heartsAnchor.x - leftPad - 10);
+
+          ctx.save();
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+
+          ctx.fillStyle = '#0F172A';
+          ctx.font = `700 ${titleSize}px 'Rubik', 'Nunito', sans-serif`;
+          ctx.fillText('Дні тижня', leftPad, topPad, maxTitleW);
+
+          ctx.fillStyle = '#475569';
+          ctx.font = `700 ${subtitleSize}px 'Nunito', sans-serif`;
+          let helperText = 'Склади картки від Дня 1 до Дня 7!';
+          if (this.gameMode === 'neighbors') {
+            helperText = `Раунд ${this.neighborRound}/${this.neighborTotalRounds}: день ДО і день ПІСЛЯ!`;
+          } else if (this.gameMode === 'listen') {
+            helperText = `Слухай уважно і поклади день на його місце! (${Math.min(7, this.listenStep + 1)}/7)`;
+          } else if (this.gameMode === 'diary') {
+            helperText = `Послухай день і натисни правильне поле у щоденнику! (${Math.min(5, this.listenStep + 1)}/5)`;
+          }
+          ctx.fillText(helperText, leftPad, topPad + titleSize * 0.82, maxTitleW + (isCompact ? 90 : 0));
+
+          ctx.restore();
+        }
+
+        _drawPixelHeart(ctx, x, y, unit, filled, flashAmount = 0) {
+          ctx.save();
+          // Subtle bounce/shake when a heart is lost
+          const shakeX = flashAmount > 0 ? Math.sin(flashAmount * 36) * 4 : 0;
+          const shakeY = flashAmount > 0 ? -Math.abs(Math.sin(flashAmount * 12)) * 5 : 0;
+          ctx.translate(Math.round(x + shakeX), Math.round(y + shakeY));
+
+          const p = Math.max(1.8, unit);
+          for (let row = 0; row < HEART_8BIT_GRID.length; row++) {
+            for (let col = 0; col < HEART_8BIT_GRID[row].length; col++) {
+              const cell = HEART_8BIT_GRID[row][col];
+              if (cell === 0) continue;
+
+              if (cell === 1) {
+                ctx.fillStyle = filled ? '#450A0A' : '#475569';
+              } else if (cell === 2) {
+                if (flashAmount > 0.4) {
+                  ctx.fillStyle = '#FCA5A5';
+                } else {
+                  ctx.fillStyle = filled ? '#EF4444' : '#E2E8F0';
+                }
+              } else if (cell === 3) {
+                ctx.fillStyle = filled ? '#FFFFFF' : '#F1F5F9';
+              }
+
+              ctx.fillRect(
+                Math.floor(col * p),
+                Math.floor(row * p),
+                Math.ceil(p),
+                Math.ceil(p)
+              );
+            }
+          }
+          ctx.restore();
+        }
+
+        _drawLivesHearts(ctx) {
+          const { x, y, unit, heartW, gap } = this.heartsAnchor;
+          for (let i = 0; i < this.maxLives; i++) {
+            const hx = x + i * (heartW + gap);
+            const isFilled = i < this.lives;
+            const flash = this.heartFlashes[i] || 0;
+            this._drawPixelHeart(ctx, hx, y, unit, isFilled, flash);
+          }
+        }
+
+        _drawRepeatVoiceButton(ctx) {
+          if ((this.gameMode !== 'listen' && this.gameMode !== 'diary') || !this.repeatVoiceBtn || this.isCompleted || this.isGameOver) {
+            return;
+          }
+
+          const { x, y, w, h } = this.repeatVoiceBtn;
+          const speaking = this.sound.isSpeaking || this.repeatVoicePulse > 0.1;
+          const pulseScale = speaking ? 1 + Math.sin(this.time * 14) * 0.03 : (this.hoveredRepeatBtn ? 1.02 : 1);
+
+          ctx.save();
+          ctx.translate(x + w / 2, y + h / 2);
+          ctx.scale(pulseScale, pulseScale);
+
+          // Button 3D toy base shadow
+          ctx.fillStyle = '#1E3A8A';
+          ctx.beginPath();
+          ctx.roundRect(-w / 2, -h / 2 + 4, w, h, h / 2);
+          ctx.fill();
+
+          // Button gradient surface
+          const grad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+          grad.addColorStop(0, speaking ? '#FDE047' : '#60A5FA');
+          grad.addColorStop(1, speaking ? '#F59E0B' : '#2563EB');
+          ctx.fillStyle = grad;
+          ctx.strokeStyle = '#1E3A8A';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.roundRect(-w / 2, -h / 2, w, h, h / 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Custom Sound Speaker + Animated Sound-Wave Arcs Icon
+          const iconX = -w / 2 + h * 0.62;
+          const iconY = 0;
+          const iconCol = speaking ? '#1E293B' : '#FFFFFF';
+
+          ctx.save();
+          ctx.translate(iconX, iconY);
+          ctx.fillStyle = iconCol;
+          ctx.strokeStyle = iconCol;
+
+          // Speaker body & cone
+          ctx.beginPath();
+          ctx.roundRect(-10, -4.5, 5.5, 9, 1.5);
+          ctx.moveTo(-5, -4.5);
+          ctx.lineTo(2, -10);
+          ctx.lineTo(2, 10);
+          ctx.lineTo(-5, 4.5);
+          ctx.closePath();
+          ctx.fill();
+
+          // Radiating soundwaves (animate sequentially when speaking)
+          ctx.lineCap = 'round';
+          ctx.lineWidth = 2.4;
+          for (let wave = 1; wave <= 3; wave++) {
+            const activeWave = speaking
+              ? 0.35 + 0.65 * Math.max(0, Math.sin(this.time * 10 - wave * 1.1))
+              : (wave <= 2 ? 0.92 : 0.45);
+            ctx.save();
+            ctx.globalAlpha = activeWave;
+            ctx.beginPath();
+            ctx.arc(1, 0, 4 + wave * 4.2, -0.62, 0.62);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+
+          // Label text (shows target day name when muted or when no German browser voice is available)
+          const targetDay = DAYS_DATA[this.targetListenDayIndex];
+          const needsTextFallback = targetDay && (!this.sound.enabled || !this.sound.hasGermanVoice());
+          const btnLabel = needsTextFallback
+            ? `${this.sound.enabled ? 'День' : '🔇'}: ${targetDay.german}`
+            : 'Послухати день ще раз';
+          ctx.fillStyle = speaking ? '#0F172A' : '#FFFFFF';
+          ctx.font = `700 ${Math.min(16, h * 0.36)}px 'Rubik', 'Nunito', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(btnLabel, 16, 0.5, w - h - 24);
+
+          ctx.restore();
+        }
+
+        _drawSchoolDiary(ctx) {
+          if (!this.diaryLayout) return;
+          const { x, y, w, h, spineW, pageW, headerH, leftPageX, rightPageX, spineX } = this.diaryLayout;
+
+          ctx.save();
+
+          // 1. Soft outer desk shadow under the open diary notebook
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+          ctx.beginPath();
+          ctx.roundRect(x + 4, y + 7, w, h, 10);
+          ctx.fill();
+
+          // Slight paper stack edge underneath
+          ctx.fillStyle = '#E2E0D8';
+          ctx.strokeStyle = '#94A3B8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(x - 2, y + 3, w + 4, h, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          // 2. Left & Right Paper Pages
+          const drawPageSurface = (px, isLeft) => {
+            const grad = ctx.createLinearGradient(px, y, px + pageW, y);
+            if (isLeft) {
+              grad.addColorStop(0, '#F6F5F0');
+              grad.addColorStop(0.9, '#FAF9F5');
+              grad.addColorStop(1, '#EAE8E1');
+            } else {
+              grad.addColorStop(0, '#EAE8E1');
+              grad.addColorStop(0.1, '#FAF9F5');
+              grad.addColorStop(1, '#F6F5F0');
+            }
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(px, y, pageW, h, isLeft ? [8, 2, 2, 8] : [2, 8, 8, 2]);
+            ctx.fill();
+            ctx.stroke();
+          };
+
+          drawPageSurface(leftPageX, true);
+          drawPageSurface(rightPageX, false);
+
+          // Center gap behind spiral rings
+          ctx.fillStyle = '#CBD5E1';
+          ctx.fillRect(spineX, y + 2, spineW, h - 4);
+
+          // 3. Left Page Header: Book+Pencil illustration + "Hausaufgaben"
+          const headerMidY = y + headerH * 0.54;
+          const iconScale = Math.max(0.55, Math.min(1.15, headerH / 48));
+          this._drawDiaryBookIcon(ctx, leftPageX + pageW * 0.12, headerMidY, iconScale);
+
+          ctx.fillStyle = '#111827';
+          const leftTitleSize = Math.max(13, Math.min(27, pageW * 0.072, headerH * 0.5));
+          ctx.font = `700 ${leftTitleSize}px 'Rubik', 'Nunito', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Домашні завдання', leftPageX + pageW * 0.56, headerMidY, pageW * 0.72);
+
+          // 4. Right Page Header: "Тиждень: ________________" + Bending Giraffe reading book
+          ctx.textAlign = 'left';
+          const rightTitleSize = Math.max(12, Math.min(25, pageW * 0.068, headerH * 0.48));
+          ctx.font = `700 ${rightTitleSize}px 'Rubik', 'Nunito', sans-serif`;
+          const wocheX = rightPageX + Math.max(8, pageW * 0.04);
+          ctx.fillText('Тиждень:', wocheX, headerMidY);
+
+          const wocheTextW = ctx.measureText('Тиждень: ').width;
+          const lineStartX = wocheX + wocheTextW + 2;
+          const lineEndX = rightPageX + pageW * 0.80;
+          if (lineEndX > lineStartX + 20) {
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = Math.max(1.5, rightTitleSize * 0.085);
+            ctx.beginPath();
+            ctx.moveTo(lineStartX, headerMidY + rightTitleSize * 0.34);
+            ctx.lineTo(lineEndX, headerMidY + rightTitleSize * 0.34);
+            ctx.stroke();
+          }
+
+          this._drawDiaryGiraffe(ctx, rightPageX + pageW * 0.90, headerMidY + headerH * 0.05, iconScale);
+
+          // 5. Render the 6 Diary Sections (5 Days + Notizen)
+          for (let idx = 0; idx < this.diaryEntriesBounds.length; idx++) {
+            const entry = this.diaryEntriesBounds[idx];
+            const wiggle = this.diaryWiggle[idx] > 0 ? Math.sin(this.diaryWiggle[idx] * 46) * 5 : 0;
+            const isHovered = this.hoveredDiaryEntry === entry && (!entry.isDay || !this.diarySolved[entry.dayIndex]);
+            const isSolvedDay = entry.isDay && this.diarySolved[entry.dayIndex];
+
+            ctx.save();
+            ctx.translate(wiggle, 0);
+
+            const { tabRect, tableRect } = entry;
+
+            // Hover highlight glow around interactive row
+            if (isHovered && !this.isCompleted && !this.isGameOver) {
+              ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+              ctx.beginPath();
+              ctx.roundRect(entry.hitRect.x, entry.hitRect.y, entry.hitRect.w, entry.hitRect.h, 8);
+              ctx.fill();
+            }
+
+            // 5a. Colored rounded rectangle tab on the outer margin
+            const tabRadius = Math.max(5, Math.min(10, tabRect.w * 0.32));
+            ctx.fillStyle = entry.tabColor;
+            ctx.beginPath();
+            ctx.roundRect(tabRect.x, tabRect.y, tabRect.w, tabRect.h, tabRadius);
+            ctx.fill();
+
+            if (isHovered && entry.isDay) {
+              ctx.strokeStyle = '#111827';
+              ctx.lineWidth = 1.8;
+              ctx.stroke();
+            }
+
+            // Text on colored rectangle:
+            // - Hidden (just color) for the 5 school days until clicked correctly!
+            // - Revealed with pop animation once solved (and always visible on "Notizen")
+            const showTabLabel = !entry.isDay || isSolvedDay;
+            if (showTabLabel) {
+              const popScale = entry.isDay
+                ? 0.6 + 0.4 * Math.min(1, this.diaryRevealScale[entry.dayIndex] || 1)
+                : 1;
+              ctx.save();
+              ctx.translate(tabRect.x + tabRect.w / 2, tabRect.y + tabRect.h / 2);
+              ctx.rotate(-Math.PI / 2);
+              ctx.scale(popScale, popScale);
+              const tabFontSize = Math.max(9, Math.min(18, tabRect.w * 0.56, tabRect.h * 0.15));
+              ctx.font = `700 ${tabFontSize}px 'Rubik', 'Nunito', sans-serif`;
+              ctx.fillStyle = entry.ink;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(entry.label, 0, 0.5, tabRect.h - 8);
+              ctx.restore();
+            }
+
+            // 5b. Ruled Homework Table (Montag–Freitag) OR Plain Box with Baby Elephant (Notizen)
+            ctx.fillStyle = isSolvedDay ? 'rgba(240, 253, 244, 0.55)' : 'rgba(255, 255, 255, 0.55)';
+            ctx.fillRect(tableRect.x, tableRect.y, tableRect.w, tableRect.h);
+
+            if (entry.isDay) {
+              const totalRows = 7;
+              const rowH = tableRect.h / totalRows;
+              const fachColW = Math.max(24, Math.min(54, tableRect.w * 0.15));
+              const checkColW = Math.max(18, Math.min(36, tableRect.w * 0.095));
+
+              // Horizontal ruled lines
+              ctx.strokeStyle = '#334155';
+              ctx.lineWidth = 1;
+              for (let r = 1; r < totalRows; r++) {
+                const ly = tableRect.y + r * rowH;
+                ctx.beginPath();
+                ctx.moveTo(tableRect.x, ly);
+                ctx.lineTo(tableRect.x + tableRect.w, ly);
+                ctx.stroke();
+              }
+
+              // Vertical column dividers ("Fach" | task lines | checkmark column)
+              ctx.beginPath();
+              ctx.moveTo(tableRect.x + fachColW, tableRect.y);
+              ctx.lineTo(tableRect.x + fachColW, tableRect.y + tableRect.h);
+              ctx.moveTo(tableRect.x + tableRect.w - checkColW, tableRect.y);
+              ctx.lineTo(tableRect.x + tableRect.w - checkColW, tableRect.y + tableRect.h);
+              ctx.stroke();
+
+              // Outer crisp black border
+              ctx.strokeStyle = isSolvedDay ? '#15803D' : '#1E293B';
+              ctx.lineWidth = isSolvedDay ? 1.9 : 1.5;
+              ctx.strokeRect(tableRect.x, tableRect.y, tableRect.w, tableRect.h);
+
+              // "Fach" label in top-left cell
+              const fachFontSize = Math.max(7, Math.min(11, rowH * 0.55, fachColW * 0.34));
+              ctx.fillStyle = '#111827';
+              ctx.font = `700 ${fachFontSize}px 'Rubik', 'Nunito', sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('Предмет', tableRect.x + fachColW / 2, tableRect.y + rowH * 0.52, fachColW - 4);
+
+              // Circled checkmark icon in top-right cell
+              const cx = tableRect.x + tableRect.w - checkColW / 2;
+              const cy = tableRect.y + rowH / 2;
+              const cr = Math.max(3.5, Math.min(7.5, Math.min(checkColW, rowH) * 0.32));
+              ctx.strokeStyle = '#1E293B';
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.moveTo(cx - cr * 0.45, cy + cr * 0.05);
+              ctx.lineTo(cx - cr * 0.1, cy + cr * 0.42);
+              ctx.lineTo(cx + cr * 0.52, cy - cr * 0.38);
+              ctx.stroke();
+            } else {
+              // "Notizen" open bordered box + cute grey baby elephant in bottom-right corner
+              ctx.strokeStyle = '#1E293B';
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(tableRect.x, tableRect.y, tableRect.w, tableRect.h);
+
+              const elScale = Math.max(0.45, Math.min(1.05, tableRect.h / 125));
+              this._drawDiaryElephant(
+                ctx,
+                tableRect.x + tableRect.w - 22 * elScale,
+                tableRect.y + tableRect.h - 20 * elScale,
+                elScale
+              );
+            }
+
+            ctx.restore();
+          }
+
+          // 6. Metallic Twin-Wire Spiral Binding down the center spine
+          const ringCount = Math.max(16, Math.min(28, Math.floor(h / 17)));
+          const ringStep = (h - 16) / ringCount;
+          for (let i = 0; i < ringCount; i++) {
+            const ry = y + 10 + i * ringStep;
+            const holeOffset = Math.max(4, spineW * 0.24);
+
+            // Punched paper holes on left & right inner margins
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.arc(spineX - holeOffset, ry, 2.3, 0, Math.PI * 2);
+            ctx.arc(spineX + spineW + holeOffset, ry, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Twin metallic wire loops
+            ctx.strokeStyle = '#64748B';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(spineX - holeOffset, ry - 1.3);
+            ctx.bezierCurveTo(spineX + spineW * 0.25, ry - 3.5, spineX + spineW * 0.75, ry - 3.5, spineX + spineW + holeOffset, ry - 1.3);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(spineX - holeOffset + 1, ry + 1.1);
+            ctx.bezierCurveTo(spineX + spineW * 0.25, ry - 1.0, spineX + spineW * 0.75, ry - 1.0, spineX + spineW + holeOffset - 1, ry + 1.1);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+
+        _drawDiaryBookIcon(ctx, cx, cy, scale) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+
+          // Green outer book cover
+          ctx.fillStyle = '#76A884';
+          ctx.strokeStyle = '#1E293B';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(-20, -13, 40, 26, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          // Cream left & right pages
+          ctx.fillStyle = '#FFFDF7';
+          ctx.beginPath();
+          ctx.rect(-17, -11, 16, 21);
+          ctx.rect(1, -11, 16, 21);
+          ctx.fill();
+          ctx.stroke();
+
+          // Ruled text lines on pages
+          ctx.strokeStyle = '#64748B';
+          ctx.lineWidth = 1;
+          for (let row = -7; row <= 5; row += 4) {
+            ctx.beginPath();
+            ctx.moveTo(-14, row);
+            ctx.lineTo(-4, row);
+            ctx.moveTo(4, row);
+            ctx.lineTo(14, row);
+            ctx.stroke();
+          }
+
+          // Vertical orange pencil resting on the center spine
+          ctx.fillStyle = '#E07A28';
+          ctx.strokeStyle = '#1E293B';
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(-2.2, -9, 4.4, 20);
+          ctx.strokeRect(-2.2, -9, 4.4, 20);
+
+          // Pencil tip
+          ctx.fillStyle = '#FDE68A';
+          ctx.beginPath();
+          ctx.moveTo(-2.2, 11);
+          ctx.lineTo(2.2, 11);
+          ctx.lineTo(0, 16);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        _drawDiaryGiraffe(ctx, cx, cy, scale) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+
+          // Tiny open book at bottom-left
+          ctx.fillStyle = '#FFFBEB';
+          ctx.strokeStyle = '#1E293B';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(-22, 13);
+          ctx.lineTo(-13, 11);
+          ctx.lineTo(-4, 13);
+          ctx.lineTo(-13, 15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Giraffe legs
+          ctx.strokeStyle = '#1E293B';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(4, -1);
+          ctx.lineTo(2, 13);
+          ctx.moveTo(9, -1);
+          ctx.lineTo(10, 13);
+          ctx.moveTo(14, -2);
+          ctx.lineTo(16, 13);
+          ctx.stroke();
+
+          // Body & arching neck bending down toward the book
+          ctx.fillStyle = '#FACC15';
+          ctx.strokeStyle = '#1E293B';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.ellipse(10, -4, 8, 5, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(4, -7);
+          ctx.quadraticCurveTo(-7, -15, -14, 6);
+          ctx.lineTo(-10, 8);
+          ctx.quadraticCurveTo(-4, -9, 6, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Head & ossicones
+          ctx.beginPath();
+          ctx.ellipse(-13, 8, 3.8, 2.6, 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Brown giraffe spots
+          ctx.fillStyle = '#92400E';
+          const spots = [[8, -5], [13, -4], [0, -8], [-6, -5], [-9, 1]];
+          for (const [sx, sy] of spots) {
+            ctx.beginPath();
+            ctx.arc(sx, sy, 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+
+        _drawDiaryElephant(ctx, cx, cy, scale) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+
+          ctx.strokeStyle = '#1E293B';
+          ctx.lineWidth = 1.3;
+
+          // Big floppy ears
+          ctx.fillStyle = '#9CA3AF';
+          ctx.beginPath();
+          ctx.ellipse(-13, -7, 8, 10, -0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(13, -7, 8, 10, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Inner pink ear shading
+          ctx.fillStyle = '#D1A3A4';
+          ctx.beginPath();
+          ctx.ellipse(-13, -6, 4.5, 6, -0.25, 0, Math.PI * 2);
+          ctx.ellipse(13, -6, 4.5, 6, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Chubby sitting body & feet
+          ctx.fillStyle = '#9CA3AF';
+          ctx.beginPath();
+          ctx.ellipse(0, 7, 10, 11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(-6, 16, 3.8, 0, Math.PI * 2);
+          ctx.arc(6, 16, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Head
+          ctx.beginPath();
+          ctx.arc(0, -7, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Rosy pink cheeks
+          ctx.fillStyle = '#F472B6';
+          ctx.beginPath();
+          ctx.arc(-5.2, -4.5, 2, 0, Math.PI * 2);
+          ctx.arc(5.2, -4.5, 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cute eyes
+          ctx.fillStyle = '#111827';
+          ctx.beginPath();
+          ctx.arc(-3.5, -8, 1.4, 0, Math.PI * 2);
+          ctx.arc(3.5, -8, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Curved trunk
+          ctx.fillStyle = '#9CA3AF';
+          ctx.beginPath();
+          ctx.moveTo(-2.3, -4);
+          ctx.quadraticCurveTo(-2.5, 5, 2.5, 6);
+          ctx.quadraticCurveTo(4.2, 6, 3.8, 3.8);
+          ctx.quadraticCurveTo(1.2, 3.5, 2.2, -4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        _drawHudButtons(ctx) {
+          const isCompact = this.width < 780;
+          for (const btn of this.hudButtons) {
+            ctx.save();
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 2.2;
+
+            ctx.beginPath();
+            ctx.roundRect(btn.x, btn.y + 2, btn.w, btn.h, 12);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+            ctx.fill();
+
+            ctx.fillStyle = btn.active ? '#FEF08A' : '#FFFFFF';
+            ctx.beginPath();
+            ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.font = `800 ${isCompact ? 12 : 13}px 'Nunito', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h / 2 + 0.5);
+            ctx.restore();
+          }
+        }
+
+        _drawSlots(ctx) {
+          for (const slot of this.slots) {
+            const radius = Math.max(12, Math.min(22, slot.w * 0.18));
+            const isHovered = this.hoveredSlot === slot && !slot.occupantCard;
+            const pulseExpand = slot.pulse * 6;
+
+            ctx.save();
+            const sx = slot.x - pulseExpand / 2;
+            const sy = slot.y - pulseExpand / 2;
+            const sw = slot.w + pulseExpand;
+            const sh = slot.h + pulseExpand;
+
+            ctx.fillStyle = slot.occupantCard
+              ? 'rgba(220, 252, 231, 0.72)'
+              : isHovered
+                ? 'rgba(254, 249, 195, 0.92)'
+                : 'rgba(255, 255, 255, 0.72)';
+
+            ctx.beginPath();
+            ctx.roundRect(sx, sy, sw, sh, radius);
+            ctx.fill();
+
+            ctx.setLineDash(slot.occupantCard ? [] : [8, 6]);
+            ctx.lineWidth = isHovered ? 3.5 : 2.5;
+            ctx.strokeStyle = slot.occupantCard ? '#16A34A' : isHovered ? '#D97706' : '#64748B';
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (!slot.occupantCard) {
+              const labelSize = Math.max(13, Math.min(26, slot.w * 0.24));
+              ctx.font = `700 ${labelSize}px 'Rubik', 'Nunito', sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.lineWidth = 4;
+              ctx.lineJoin = 'round';
+              ctx.strokeStyle = '#FFFFFF';
+              ctx.strokeText(slot.label, slot.x + slot.w / 2, slot.y + slot.h / 2);
+              ctx.fillStyle = '#334155';
+              ctx.fillText(slot.label, slot.x + slot.w / 2, slot.y + slot.h / 2);
+            }
+
+            ctx.restore();
+          }
+        }
+
+        _drawCardFace(ctx, day, w, h, {
+          radius,
+          shadowOffsetY = 5,
+          shadowColor = 'rgba(15, 23, 42, 0.15)',
+          showLip = false,
+          strokeStyle = '#1E293B',
+          lineWidth = 2.6,
+          checked = false
+        }) {
+          ctx.fillStyle = shadowColor;
+          ctx.beginPath();
+          ctx.roundRect(-w / 2, -h / 2 + shadowOffsetY, w, h, radius);
+          ctx.fill();
+
+          if (showLip) {
+            ctx.fillStyle = day.shade;
+            ctx.beginPath();
+            ctx.roundRect(-w / 2, -h / 2 + 3, w, h, radius);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = day.fill;
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineWidth;
+          ctx.beginPath();
+          ctx.roundRect(-w / 2, -h / 2, w, h, radius);
+          ctx.fill();
+          ctx.stroke();
+
+          const pad = Math.max(5, w * 0.065);
+          ctx.fillStyle = day.accent;
+          ctx.beginPath();
+          ctx.roundRect(-w / 2 + pad, -h / 2 + pad, w - pad * 2, h - pad * 2, Math.max(8, radius - 4));
+          ctx.fill();
+
+          const codeSize = Math.max(16, Math.min(34, w * 0.3));
+          ctx.fillStyle = day.ink;
+          ctx.font = `700 ${codeSize}px 'Rubik', 'Nunito', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(day.code, 0, -h * 0.25);
+
+          const iconSize = Math.max(16, Math.min(38, Math.min(w * 0.35, h * 0.26)));
+          this._drawDayIllustration(ctx, day.icon, 0, h * 0.04, iconSize);
+
+          const nameSize = Math.max(10, Math.min(16, w * 0.15));
+          ctx.fillStyle = day.ink;
+          ctx.font = `800 ${nameSize}px 'Nunito', sans-serif`;
+          ctx.fillText(day.german, 0, h * 0.33, w - pad * 2.4);
+
+          if (checked) {
+            const badgeR = Math.max(8, Math.min(12, w * 0.12));
+            const bx = w / 2 - badgeR * 0.85;
+            const by = -h / 2 + badgeR * 0.85;
+            ctx.fillStyle = '#16A34A';
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(bx - badgeR * 0.42, by + badgeR * 0.04);
+            ctx.lineTo(bx - badgeR * 0.08, by + badgeR * 0.38);
+            ctx.lineTo(bx + badgeR * 0.45, by - badgeR * 0.34);
+            ctx.stroke();
+          }
+        }
+
+        _drawCenterAnchorCard(ctx) {
+          if (!this.anchorSlot) return;
+          const day = DAYS_DATA[this.anchorDayIndex];
+          const { x, y, w, h } = this.anchorSlot;
+          const radius = Math.max(14, Math.min(24, w * 0.18));
+
+          ctx.save();
+          ctx.translate(x + w / 2, y + h / 2);
+          this._drawCardFace(ctx, day, w, h, {
+            radius,
+            shadowOffsetY: 6,
+            shadowColor: 'rgba(15, 23, 42, 0.16)',
+            strokeStyle: '#0F172A',
+            lineWidth: 3.2
+          });
+          ctx.restore();
+        }
+
+        _drawCards(ctx) {
+          // Render placed cards first, unplaced cards next, and active/selected cards on top
+          const orderedCards = [
+            ...this.cards.filter((c) => c.placedSlotIndex !== null && c !== this.draggingCard && c !== this.selectedCard),
+            ...this.cards.filter((c) => c.placedSlotIndex === null && c !== this.draggingCard && c !== this.selectedCard),
+            ...(this.selectedCard && this.selectedCard !== this.draggingCard ? [this.selectedCard] : []),
+            ...(this.draggingCard ? [this.draggingCard] : [])
+          ];
+
+          for (const card of orderedCards) {
+            const { day, w, h } = card;
+            const radius = Math.max(12, Math.min(22, w * 0.18));
+            const wiggleOffset = card.wiggleTime > 0 ? Math.sin(card.wiggleTime * 48) * 7 : 0;
+            const cx = card.x + w / 2 + wiggleOffset;
+            const cy = card.y + h / 2;
+            const isSelected = this.selectedCard === card;
+            const isHovered = this.hoveredCard === card && !card.isDragging;
+
+            ctx.save();
+            ctx.globalAlpha = typeof card.alpha === 'number' ? Math.max(0, Math.min(1, card.alpha)) : 1;
+            ctx.translate(cx, cy);
+            ctx.rotate(card.rotation || 0);
+            ctx.scale(card.scaleX || 1, card.scaleY || 1);
+
+            this._drawCardFace(ctx, day, w, h, {
+              radius,
+              shadowOffsetY: card.isDragging ? 11 : isSelected ? 8 : 5,
+              shadowColor: card.isDragging ? 'rgba(15, 23, 42, 0.24)' : 'rgba(15, 23, 42, 0.15)',
+              showLip: true,
+              strokeStyle: isSelected ? '#2563EB' : isHovered ? '#0F172A' : '#1E293B',
+              lineWidth: isSelected ? 3.6 : 2.6,
+              checked: card.placedSlotIndex !== null
+            });
+
+            ctx.restore();
+          }
+        }
+
+        _drawDayIllustration(ctx, icon, cx, cy, size) {
+          const r = size * 0.5;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+
+          switch (icon) {
+            case 'moon': {
+              // Montag (Mondtag) — smiling golden crescent moon
+              ctx.fillStyle = '#F59E0B';
+              ctx.strokeStyle = '#78350F';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.arc(0, 0, r, 0.35, Math.PI * 2 - 0.35, false);
+              ctx.quadraticCurveTo(-r * 0.15, 0, Math.cos(0.35) * r, Math.sin(0.35) * r);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              break;
+            }
+            case 'dragon': {
+              // Dienstag — friendly little dino/dragon crest
+              ctx.fillStyle = '#EF4444';
+              ctx.strokeStyle = '#7F1D1D';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.arc(0, r * 0.1, r * 0.82, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Cute spikes on top
+              ctx.fillStyle = '#FACC15';
+              for (let i = -1; i <= 1; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * r * 0.42 - r * 0.16, -r * 0.55);
+                ctx.lineTo(i * r * 0.42, -r * 1.02);
+                ctx.lineTo(i * r * 0.42 + r * 0.16, -r * 0.55);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+              }
+
+              // Eyes
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath();
+              ctx.arc(-r * 0.28, -r * 0.02, r * 0.2, 0, Math.PI * 2);
+              ctx.arc(r * 0.28, -r * 0.02, r * 0.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#111827';
+              ctx.beginPath();
+              ctx.arc(-r * 0.25, -r * 0.02, r * 0.1, 0, Math.PI * 2);
+              ctx.arc(r * 0.25, -r * 0.02, r * 0.1, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            }
+            case 'mountain': {
+              // Mittwoch (Mid-week peak) — snow-capped twin mountain
+              ctx.fillStyle = '#0284C7';
+              ctx.strokeStyle = '#0C4A6E';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(-r * 1.05, r * 0.82);
+              ctx.lineTo(-r * 0.22, -r * 0.85);
+              ctx.lineTo(r * 0.35, r * 0.15);
+              ctx.lineTo(r * 0.65, -r * 0.38);
+              ctx.lineTo(r * 1.08, r * 0.82);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+
+              // Snow cap
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath();
+              ctx.moveTo(-r * 0.22, -r * 0.85);
+              ctx.lineTo(-r * 0.52, -r * 0.24);
+              ctx.lineTo(-r * 0.22, -r * 0.35);
+              ctx.lineTo(0.05 * r, -r * 0.24);
+              ctx.closePath();
+              ctx.fill();
+              break;
+            }
+            case 'thunder': {
+              // Donnerstag (Donner = Thunder) — bright lightning bolt
+              ctx.fillStyle = '#FACC15';
+              ctx.strokeStyle = '#713F12';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(r * 0.22, -r * 0.98);
+              ctx.lineTo(-r * 0.62, r * 0.08);
+              ctx.lineTo(-r * 0.05, r * 0.08);
+              ctx.lineTo(-r * 0.32, r * 0.98);
+              ctx.lineTo(r * 0.66, -r * 0.14);
+              ctx.lineTo(r * 0.08, -r * 0.14);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              break;
+            }
+            case 'star': {
+              // Freitag — cheerful 5-point star
+              ctx.fillStyle = '#F59E0B';
+              ctx.strokeStyle = '#78350F';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              for (let i = 0; i < 10; i++) {
+                const rad = i % 2 === 0 ? r * 1.02 : r * 0.46;
+                const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+                const px = Math.cos(angle) * rad;
+                const py = Math.sin(angle) * rad;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              break;
+            }
+            case 'play': {
+              // Samstag — colorful weekend toy ball / balloon
+              ctx.fillStyle = '#A855F7';
+              ctx.strokeStyle = '#4C1D95';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.strokeStyle = '#FDE047';
+              ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.56, -0.7, 2.2);
+              ctx.stroke();
+              break;
+            }
+            case 'sun':
+            default: {
+              // Sonntag (Sonne = Sun) — radiant smiling sun
+              ctx.strokeStyle = '#EA580C';
+              ctx.lineWidth = 2.1;
+              for (let i = 0; i < 8; i++) {
+                const a = (i * Math.PI) / 4;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72);
+                ctx.lineTo(Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08);
+                ctx.stroke();
+              }
+              ctx.fillStyle = '#FDE047';
+              ctx.strokeStyle = '#9A3412';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.arc(0, 0, r * 0.64, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              break;
+            }
+          }
+
+          ctx.restore();
+        }
+
+        _getCanvasPoint(clientX, clientY) {
+          const rect = this.canvas.getBoundingClientRect();
+          const scaleX = rect.width > 0 ? this.width / rect.width : 1;
+          const scaleY = rect.height > 0 ? this.height / rect.height : 1;
+          return {
+            x: (clientX - rect.left) * scaleX,
+            y: (clientY - rect.top) * scaleY
+          };
+        }
+
+        _hitTestHud(pt) {
+          for (const btn of this.hudButtons) {
+            if (pt.x >= btn.x && pt.x <= btn.x + btn.w && pt.y >= btn.y && pt.y <= btn.y + btn.h) {
+              return btn;
+            }
+          }
+          return null;
+        }
+
+        _hitTestRepeatBtn(pt) {
+          if ((this.gameMode !== 'listen' && this.gameMode !== 'diary') || !this.repeatVoiceBtn || this.isCompleted || this.isGameOver) {
+            return false;
+          }
+          const b = this.repeatVoiceBtn;
+          return pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h;
+        }
+
+        _hitTestDiaryEntry(pt) {
+          if (this.gameMode !== 'diary' || !this.diaryEntriesBounds.length) return null;
+          for (let i = 0; i < this.diaryEntriesBounds.length; i++) {
+            const entry = this.diaryEntriesBounds[i];
+            const r = entry.hitRect;
+            if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+              return { entry, index: i };
+            }
+          }
+          return null;
+        }
+
+        _handleDiaryEntryClick(entry, index) {
+          if (this.isCompleted || this.isGameOver || this.isTransitioning) return;
+
+          const result = WochentageRules.evaluateDiaryClick(entry, this.diarySolved, this.targetListenDayIndex);
+          if (result.outcome === 'already_solved') {
+            this.sound.playTap();
+            return;
+          }
+
+          if (result.outcome === 'correct') {
+            this.diarySolved[entry.dayIndex] = true;
+            this.diaryRevealScale[entry.dayIndex] = 0.05;
+            this.sound.playSuccessBlip(this.listenStep);
+
+            const tabCenterX = entry.tabRect.x + entry.tabRect.w / 2;
+            const tabCenterY = entry.tabRect.y + entry.tabRect.h / 2;
+            this._spawnSparkles(tabCenterX, tabCenterY, entry.tabColor, 16);
+
+            this.listenStep += 1;
+            if (this.listenStep < this.listenQueue.length) {
+              this.targetListenDayIndex = this.listenQueue[this.listenStep];
+              this._scheduleSpeakCurrentTarget(580);
+            } else {
+              this.isTransitioning = true;
+              this.roundTransitionTimer = setTimeout(() => {
+                this.roundTransitionTimer = null;
+                this.isTransitioning = false;
+                if (this.gameMode === 'diary' && !this.isCompleted && !this.isGameOver) {
+                  this._triggerCelebration();
+                }
+              }, 360);
+            }
+          } else {
+            this.diaryWiggle[index] = 0.42;
+            this.repeatVoicePulse = 1.0;
+            this._loseLife(result.wrongToast);
+          }
+        }
+
+        _hitTestCard(pt) {
+          // Inverse-transform pointer into each card's exact visual local rectangle (whole card surface)
+          const candidates = [
+            ...(this.draggingCard ? [this.draggingCard] : []),
+            ...this.cards.filter((c) => c !== this.draggingCard && c.placedSlotIndex === null).reverse(),
+            ...this.cards.filter((c) => c !== this.draggingCard && c.placedSlotIndex !== null).reverse()
+          ];
+
+          const hitPad = 4; // slight touch-friendly margin around full card perimeter
+          for (const card of candidates) {
+            const wiggleOffset = card.wiggleTime > 0 ? Math.sin(card.wiggleTime * 48) * 7 : 0;
+            const cx = card.x + card.w / 2 + wiggleOffset;
+            const cy = card.y + card.h / 2;
+
+            const dx = pt.x - cx;
+            const dy = pt.y - cy;
+            const cos = Math.cos(-card.rotation);
+            const sin = Math.sin(-card.rotation);
+            const localX = (dx * cos - dy * sin) / (card.scaleX || 1);
+            const localY = (dx * sin + dy * cos) / (card.scaleY || 1);
+
+            if (
+              Math.abs(localX) <= card.w / 2 + hitPad &&
+              Math.abs(localY) <= card.h / 2 + hitPad
+            ) {
+              return card;
+            }
+          }
+          return null;
+        }
+
+        _hitTestSlot(card) {
+          const cx = card.x + card.w / 2;
+          const cy = card.y + card.h / 2;
+
+          for (const slot of this.slots) {
+            const pad = 14;
+            if (
+              cx >= slot.x - pad &&
+              cx <= slot.x + slot.w + pad &&
+              cy >= slot.y - pad &&
+              cy <= slot.y + slot.h + pad
+            ) {
+              return slot;
+            }
+          }
+          return null;
+        }
+
+        _onPointerDown(e) {
+          const pt = this._getCanvasPoint(e.clientX, e.clientY);
+
+          // Always allow HUD buttons even during Game Over / Victory
+          const hudBtn = this._hitTestHud(pt);
+          if (hudBtn) {
+            this._handleHudClick(hudBtn.id);
+            return;
+          }
+
+          if (this.isCompleted || this.isGameOver || this.isTransitioning) return;
+
+          if (this._hitTestRepeatBtn(pt)) {
+            this.sound.playTap();
+            this._speakCurrentListenTarget(true);
+            return;
+          }
+
+          if (this.gameMode === 'diary') {
+            const hit = this._hitTestDiaryEntry(pt);
+            if (hit) {
+              if (e.cancelable) e.preventDefault();
+              this._handleDiaryEntryClick(hit.entry, hit.index);
+            }
+            return;
+          }
+
+          if (this.draggingCard !== null) return;
+
+          if (
+            this.anchorSlot &&
+            pt.x >= this.anchorSlot.x &&
+            pt.x <= this.anchorSlot.x + this.anchorSlot.w &&
+            pt.y >= this.anchorSlot.y &&
+            pt.y <= this.anchorSlot.y + this.anchorSlot.h
+          ) {
+            const anchorDay = DAYS_DATA[this.anchorDayIndex];
+            this.sound.playTap();
+            this.sound.speakGermanDay(anchorDay.german);
+            this._spawnSparkles(pt.x, pt.y, anchorDay.fill, 8);
+            return;
+          }
+
+          const card = this._hitTestCard(pt);
+          if (!card) {
+            // Check if a card is already selected via tap and user tapped directly on an empty slot
+            if (this.selectedCard) {
+              for (const slot of this.slots) {
+                if (
+                  !slot.occupantCard &&
+                  pt.x >= slot.x &&
+                  pt.x <= slot.x + slot.w &&
+                  pt.y >= slot.y &&
+                  pt.y <= slot.y + slot.h
+                ) {
+                  const chosen = this.selectedCard;
+                  this.selectedCard = null;
+                  this._tryPlaceCardInSlot(chosen, slot);
+                  return;
+                }
+              }
+            }
+            this.selectedCard = null;
+            return;
+          }
+
+          if (e.cancelable) {
+            e.preventDefault();
+          }
+
+          this.sound.playTap();
+
+          // In 'listen' mode, placed cards stay locked so the sequence progresses cleanly
+          if (card.placedSlotIndex !== null && this.gameMode === 'listen') {
+            return;
+          }
+
+          this.activePointerId = e.pointerId;
+          try {
+            this.canvas.setPointerCapture(e.pointerId);
+          } catch (err) {}
+
+          // Allow lifting an already-placed card in sequence / neighbors mode
+          if (card.placedSlotIndex !== null) {
+            const prevSlot = this.slots[card.placedSlotIndex];
+            if (prevSlot) {
+              prevSlot.occupantCard = null;
+            }
+            card.placedSlotIndex = null;
+          }
+
+          this.draggingCard = card;
+          this.dragOffset = { x: pt.x - card.x, y: pt.y - card.y };
+          this.pointerDownPos = { x: pt.x, y: pt.y };
+          this.hasDraggedCard = false;
+          card.isDragging = true;
+          card.returning = false;
+          card.rotation = 0;
+          card.alpha = 1;
+
+          if (this.hasGsap) {
+            window.gsap.killTweensOf(card);
+            card.alpha = 1;
+            window.gsap.to(card, { scaleX: 1.08, scaleY: 1.08, duration: 0.14, ease: 'back.out(2)' });
+          }
+
+          this._setBodyActive(card, false);
+          this.canvas.classList.add('dragging');
+        }
+
+        _onPointerMove(e) {
+          if (this.draggingCard) {
+            if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+            const pt = this._getCanvasPoint(e.clientX, e.clientY);
+            if (e.cancelable) {
+              e.preventDefault();
+            }
+            const card = this.draggingCard;
+            const dx = pt.x - this.pointerDownPos.x;
+            const dy = pt.y - this.pointerDownPos.y;
+            if (Math.hypot(dx, dy) > 5) {
+              this.hasDraggedCard = true;
+            }
+
+            const nextX = Math.max(8, Math.min(this.width - card.w - 8, pt.x - this.dragOffset.x));
+            const nextY = Math.max(8, Math.min(this.height - card.h - 8, pt.y - this.dragOffset.y));
+            card.x = nextX;
+            card.y = nextY;
+
+            if (card.body && this.hasMatter) {
+              window.Matter.Body.setPosition(card.body, { x: card.x + card.w / 2, y: card.y + card.h / 2 });
+            }
+
+            this.hoveredSlot = this._hitTestSlot(card);
+            return;
+          }
+
+          const pt = this._getCanvasPoint(e.clientX, e.clientY);
+          const overHud = this._hitTestHud(pt);
+          this.hoveredRepeatBtn = !overHud && this._hitTestRepeatBtn(pt);
+          if (this.gameMode === 'diary') {
+            const hitDiary = !overHud && !this.hoveredRepeatBtn ? this._hitTestDiaryEntry(pt) : null;
+            this.hoveredDiaryEntry = hitDiary ? hitDiary.entry : null;
+            this.hoveredCard = null;
+          } else {
+            this.hoveredDiaryEntry = null;
+            this.hoveredCard = overHud || this.hoveredRepeatBtn ? null : this._hitTestCard(pt);
+          }
+          if (overHud || this.hoveredRepeatBtn || this.hoveredCard || this.hoveredDiaryEntry) {
+            this.canvas.classList.add('pointer-clickable');
+          } else {
+            this.canvas.classList.remove('pointer-clickable');
+          }
+        }
+
+        _onPointerUp(e) {
+          if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+
+          if (this.activePointerId !== null) {
+            try {
+              this.canvas.releasePointerCapture(this.activePointerId);
+            } catch (err) {}
+            this.activePointerId = null;
+          }
+
+          this.canvas.classList.remove('dragging');
+          if (!this.draggingCard) return;
+
+          const card = this.draggingCard;
+          this.draggingCard = null;
+          card.isDragging = false;
+          this.hoveredSlot = null;
+
+          if (this.hasGsap) {
+            window.gsap.to(card, { scaleX: 1, scaleY: 1, duration: 0.16, ease: 'power2.out' });
+          }
+
+          const targetSlot = this._hitTestSlot(card);
+          if (targetSlot && !targetSlot.occupantCard) {
+            this.selectedCard = null;
+            this._tryPlaceCardInSlot(card, targetSlot);
+            return;
+          }
+
+          if (!this.hasDraggedCard) {
+            this.selectedCard = this.selectedCard === card ? null : card;
+            card.x = Math.max(this.scatterBounds.left, Math.min(this.scatterBounds.right - card.w, card.x));
+            card.y = Math.max(this.scatterBounds.top, Math.min(this.scatterBounds.bottom - card.h, card.y));
+            if (card.body && this.hasMatter) {
+              window.Matter.Body.setPosition(card.body, { x: card.x + card.w / 2, y: card.y + card.h / 2 });
+            }
+            this._setBodyActive(card, true);
+            return;
+          }
+
+          const clampedX = Math.max(this.scatterBounds.left, Math.min(this.scatterBounds.right - card.w, card.x));
+          const clampedY = Math.max(this.scatterBounds.top, Math.min(this.scatterBounds.bottom - card.h, card.y));
+          card.x = clampedX;
+          card.y = clampedY;
+          if (card.body && this.hasMatter) {
+            window.Matter.Body.setPosition(card.body, { x: card.x + card.w / 2, y: card.y + card.h / 2 });
+          }
+          this._setBodyActive(card, true);
+        }
+
+        _loseLife(reasonToast) {
+          if (this.isGameOver || this.isCompleted) return;
+          const next = WochentageRules.applyLifeLoss(this.lives);
+          this.lives = next.lives;
+          this.heartFlashes[this.lives] = 1.0;
+          this.screenShake = 0.28;
+
+          if (next.isGameOver) {
+            this._triggerGameOver();
+          } else {
+            this.sound.playLoseLife();
+            if (reasonToast) {
+              this._showToast(reasonToast, 1900);
+            }
+          }
+        }
+
+        _tryPlaceCardInSlot(card, slot) {
+          const { isCorrect, wrongToast, pulseVoice } = WochentageRules.evaluateCardPlacement(
+            this.gameMode,
+            card.day,
+            slot,
+            this.targetListenDayIndex
+          );
+          if (pulseVoice) {
+            this.repeatVoicePulse = 1.0;
+          }
+
+          if (isCorrect) {
+            slot.occupantCard = card;
+            slot.pulse = 1;
+            card.placedSlotIndex = slot.index;
+            card.rotation = 0;
+            this._setBodyActive(card, false);
+
+            const destX = slot.x + (slot.w - card.w) / 2;
+            const destY = slot.y + (slot.h - card.h) / 2;
+
+            if (this.hasGsap) {
+              window.gsap.to(card, {
+                x: destX,
+                y: destY,
+                rotation: 0,
+                scaleX: 1.06,
+                scaleY: 1.06,
+                duration: 0.22,
+                ease: 'back.out(2.2)',
+                onComplete: () => {
+                  window.gsap.to(card, { scaleX: 1, scaleY: 1, duration: 0.14 });
+                }
+              });
+            } else {
+              card.x = destX;
+              card.y = destY;
+            }
+
+            this.sound.playCorrectChime(slot.index);
+            this._spawnSparkles(destX + card.w / 2, destY + card.h / 2, card.day.fill, 14);
+
+            if (this.gameMode === 'listen') {
+              this.listenStep += 1;
+              if (this.listenStep < this.listenQueue.length) {
+                this.targetListenDayIndex = this.listenQueue[this.listenStep];
+                this._scheduleSpeakCurrentTarget(560);
+              } else {
+                this._checkRoundCompletion();
+              }
+            } else {
+              this.sound.speakGermanDay(card.day.german);
+              this._checkRoundCompletion();
+            }
+          } else {
+            // Mistake: bounce card back & drop 1 life
+            card.wiggleTime = 0.42;
+            card.returning = true;
+
+            const bounceX = Math.max(
+              this.scatterBounds.left,
+              Math.min(
+                this.scatterBounds.right - card.w,
+                this.scatterBounds.left + Math.random() * Math.max(1, this.scatterBounds.right - this.scatterBounds.left - card.w)
+              )
+            );
+            const bounceY = Math.max(
+              this.scatterBounds.top,
+              Math.min(
+                this.scatterBounds.bottom - card.h,
+                this.scatterBounds.top + Math.random() * Math.max(1, this.scatterBounds.bottom - this.scatterBounds.top - card.h)
+              )
+            );
+
+            const finishBounce = () => {
+              card.returning = false;
+              if (card.body && this.hasMatter) {
+                window.Matter.Body.setPosition(card.body, { x: card.x + card.w / 2, y: card.y + card.h / 2 });
+              }
+              if (!this.isGameOver) {
+                this._setBodyActive(card, true);
+              }
+            };
+
+            if (this.hasGsap) {
+              window.gsap.to(card, {
+                x: bounceX,
+                y: bounceY,
+                rotation: (Math.random() - 0.5) * 0.25,
+                duration: 0.36,
+                ease: 'elastic.out(1, 0.55)',
+                onComplete: finishBounce
+              });
+            } else {
+              card.x = bounceX;
+              card.y = bounceY;
+              finishBounce();
+            }
+
+            this._loseLife(wrongToast);
+          }
+        }
+
+        _spawnSparkles(x, y, color, count = 12) {
+          for (let i = 0; i < count; i++) {
+            this.sparkles.push(new SparkleParticle(x, y, color));
+          }
+        }
+
+        _checkRoundCompletion() {
+          const allFilled = this.slots.length > 0 && this.slots.every((s) => Boolean(s.occupantCard));
+          if (!allFilled || this.isCompleted || this.isGameOver || this.isTransitioning) return;
+
+          if (this.gameMode === 'neighbors' && this.neighborRound < this.neighborTotalRounds) {
+            this.neighborRound += 1;
+            this.isTransitioning = true;
+            this._showToast(`Супер! Раунд ${this.neighborRound} з ${this.neighborTotalRounds}`, 1500);
+            this.roundTransitionTimer = setTimeout(() => {
+              this.roundTransitionTimer = null;
+              this.isTransitioning = false;
+              if (this.gameMode === 'neighbors' && !this.isCompleted && !this.isGameOver) {
+                this.startNewRound(false);
+              }
+            }, 650);
+            return;
+          }
+
+          this._triggerCelebration();
+        }
+
+        _triggerCelebration() {
+          if (this.listenSpeakTimer) {
+            clearTimeout(this.listenSpeakTimer);
+            this.listenSpeakTimer = null;
+          }
+          if (this.roundTransitionTimer) {
+            clearTimeout(this.roundTransitionTimer);
+            this.roundTransitionTimer = null;
+          }
+          this.isTransitioning = false;
+          this.sound.cancelSpeech();
+
+          this.isCompleted = true;
+          this.celebrationTime = 0;
+          this.selectedCard = null;
+          this.draggingCard = null;
+
+          this.confetti = [];
+          const count = this.width < 640 ? 90 : 150;
+          for (let i = 0; i < count; i++) {
+            this.confetti.push(new ConfettiPiece(this.width, this.height));
+          }
+
+          this.sound.playTrumpetFanfare();
+
+          if (this.replayBtn) {
+            if (this.replayBtnLabel) {
+              this.replayBtnLabel.textContent = '🎉 Зіграти ще раз';
+            }
+            this.replayBtn.disabled = false;
+            this.replayBtn.removeAttribute('aria-hidden');
+            this.replayBtn.classList.remove('game-over-mode');
+            this.replayBtn.classList.add('visible');
+          }
+        }
+
+        _triggerGameOver() {
+          if (this.listenSpeakTimer) {
+            clearTimeout(this.listenSpeakTimer);
+            this.listenSpeakTimer = null;
+          }
+          if (this.roundTransitionTimer) {
+            clearTimeout(this.roundTransitionTimer);
+            this.roundTransitionTimer = null;
+          }
+          this.isTransitioning = false;
+          this.sound.cancelSpeech();
+
+          this.isGameOver = true;
+          this.gameOverTime = 0;
+          this.screenShake = 0.45;
+          this.selectedCard = null;
+          this.draggingCard = null;
+
+          // Freeze physics & tilt unplaced cards in a playful "slump" animation
+          for (const card of this.cards) {
+            this._setBodyActive(card, false);
+            if (card.placedSlotIndex === null && this.hasGsap) {
+              window.gsap.to(card, {
+                rotation: (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.2),
+                y: Math.min(this.height - card.h - 12, card.y + 18),
+                scaleX: 0.94,
+                scaleY: 0.94,
+                duration: 0.5,
+                ease: 'bounce.out'
+              });
+            }
+          }
+
+          this.gameOverDrops = [];
+          const dropCount = this.width < 640 ? 36 : 60;
+          for (let i = 0; i < dropCount; i++) {
+            this.gameOverDrops.push(new GameOverPixelDrop(this.width, this.height));
+          }
+
+          this.sound.playGameOverSound();
+
+          if (this.replayBtn) {
+            if (this.replayBtnLabel) {
+              this.replayBtnLabel.textContent = '🔄 Спробувати ще раз';
+            }
+            this.replayBtn.disabled = false;
+            this.replayBtn.removeAttribute('aria-hidden');
+            this.replayBtn.classList.add('game-over-mode', 'visible');
+          }
+        }
+
+        _handleHudClick(id) {
+          switch (id) {
+            case 'mode': {
+              this.sound.playTap();
+              const modes = ['sequence', 'neighbors', 'listen', 'diary'];
+              const nextIdx = (modes.indexOf(this.gameMode) + 1) % modes.length;
+              this.gameMode = modes[nextIdx];
+
+              const toastMsg =
+                this.gameMode === 'neighbors'
+                  ? 'Режим: До і після (5 раундів)'
+                  : this.gameMode === 'listen'
+                    ? 'Режим: Слухай і складай! 🔊'
+                    : this.gameMode === 'diary'
+                      ? 'Режим: Шкільний щоденник! 📖'
+                      : 'Режим: Склади дні з 1 по 7!';
+              this._showToast(toastMsg, 1900);
+              this.startNewRound(true);
+              break;
+            }
+            case 'sound': {
+              const on = this.sound.toggle();
+              this._showToast(on ? 'Звук увімкнено' : 'Звук вимкнено', 1500);
+              this._computeLayout();
+              break;
+            }
+            case 'shuffle': {
+              this.sound.playTap();
+              this.startNewRound(true);
+              break;
+            }
+          }
+        }
+
+        _drawSparkles(ctx) {
+          for (const sp of this.sparkles) {
+            sp.draw(ctx);
+          }
+        }
+
+        _drawConfetti(ctx) {
+          for (const p of this.confetti) {
+            p.draw(ctx);
+          }
+        }
+
+        _drawCelebrationBanner(ctx) {
+          const hop = Math.abs(Math.sin(this.celebrationTime * 6.5)) * 10;
+          const panelW = Math.min(540, this.width - 32);
+          const panelH = Math.min(138, this.height * 0.21);
+          const panelX = (this.width - panelW) / 2;
+          // Position safely above the 15%-raised replay button
+          const maxPanelY = this.height * 0.72 - panelH - 28;
+          const preferredY = Math.min(maxPanelY, (this.slots[0]?.y || 100) + (this.slots[0]?.h || 100) + 26);
+          const panelY = Math.max(84, preferredY) - hop;
+
+          ctx.save();
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+          ctx.strokeStyle = '#F59E0B';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.roundRect(panelX, panelY, panelW, panelH, 24);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          const anchorDay = DAYS_DATA[this.anchorDayIndex];
+          const beforeDay = DAYS_DATA[this._getBeforeIndex(this.anchorDayIndex)];
+          const afterDay = DAYS_DATA[this._getAfterIndex(this.anchorDayIndex)];
+
+          const headlineSize = Math.min(26, panelW * 0.058);
+          ctx.fillStyle = '#15803D';
+          ctx.font = `700 ${headlineSize}px 'Rubik', 'Nunito', sans-serif`;
+
+          let headline = '🎺 Молодець! Усі 7 днів правильно!';
+          if (this.gameMode === 'neighbors') {
+            headline = `🎺 Чудово! Усі ${this.neighborTotalRounds} раундів пройдено!`;
+          } else if (this.gameMode === 'listen') {
+            headline = '🎺 Супер слух! Усі 7 днів на місці!';
+          } else if (this.gameMode === 'diary') {
+            headline = '🎺 Клас! Твій щоденник заповнено!';
+          }
+
+          ctx.fillText(headline, this.width / 2, panelY + panelH * 0.37, panelW - 24);
+
+          ctx.fillStyle = '#334155';
+          ctx.font = `800 ${Math.min(15, panelW * 0.034)}px 'Nunito', sans-serif`;
+          ctx.fillText(
+            this.gameMode === 'neighbors'
+              ? `${beforeDay.code} (${beforeDay.german}) · ${anchorDay.code} · ${afterDay.code} (${afterDay.german})`
+              : this.gameMode === 'diary'
+                ? 'Понеділок · Вівторок · Середа · Четвер · П\'ятниця'
+                : 'ПН · ВТ · СР · ЧТ · ПТ · СБ · НД',
+            this.width / 2,
+            panelY + panelH * 0.69,
+            panelW - 24
+          );
+
+          ctx.restore();
+        }
+
+        _drawGameOverOverlay(ctx) {
+          ctx.save();
+
+          // Soft arcade dusk backdrop
+          const fade = Math.min(1, this.gameOverTime * 2.5);
+          ctx.fillStyle = `rgba(15, 23, 42, ${0.42 * fade})`;
+          ctx.fillRect(0, 0, this.width, this.height);
+
+          // Falling 8-bit pixel drops & mini faded hearts
+          for (const drop of this.gameOverDrops) {
+            drop.draw(ctx);
+          }
+
+          // Bouncy retro Game Over card positioned comfortably above the raised replay button
+          const floatOffset = Math.sin(this.gameOverTime * 4) * 5;
+          const panelW = Math.min(480, this.width - 32);
+          const panelH = Math.min(200, Math.max(154, this.height * 0.27));
+          const panelX = (this.width - panelW) / 2;
+          const maxPanelY = this.height * 0.72 - panelH - 24;
+          const panelY = Math.max(82, Math.min(maxPanelY, this.height * 0.32)) + floatOffset;
+
+          // Arcade shadow & border
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+          ctx.beginPath();
+          ctx.roundRect(panelX, panelY + 8, panelW, panelH, 26);
+          ctx.fill();
+
+          ctx.fillStyle = '#1E293B';
+          ctx.strokeStyle = '#FB923C';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(panelX, panelY, panelW, panelH, 26);
+          ctx.fill();
+          ctx.stroke();
+
+          // 3 empty pulsing 8-bit hearts centered near top of the banner
+          const hUnit = 2.6;
+          const hW = 11 * hUnit;
+          const hGap = 12;
+          const totalHW = hW * 3 + hGap * 2;
+          const startHX = this.width / 2 - totalHW / 2;
+          const pulse = 0.5 + 0.5 * Math.sin(this.gameOverTime * 7);
+          for (let i = 0; i < 3; i++) {
+            this._drawPixelHeart(ctx, startHX + i * (hW + hGap), panelY + 18, hUnit, false, pulse * 0.35);
+          }
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          ctx.fillStyle = '#FDBA74';
+          ctx.font = `700 ${Math.min(34, panelW * 0.08)}px 'Rubik', 'Nunito', sans-serif`;
+          ctx.fillText('ГРУ ЗАВЕРШЕНО', this.width / 2, panelY + panelH * 0.52);
+
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = `800 ${Math.min(16, panelW * 0.04)}px 'Nunito', sans-serif`;
+          ctx.fillText(
+            'Шкода! Усі 3 сердечка закінчилися.',
+            this.width / 2,
+            panelY + panelH * 0.73,
+            panelW - 24
+          );
+
+          ctx.fillStyle = '#CBD5E1';
+          ctx.font = `700 ${Math.min(13, panelW * 0.033)}px 'Nunito', sans-serif`;
+          ctx.fillText(
+            'Нічого страшного — наступного разу вийде!',
+            this.width / 2,
+            panelY + panelH * 0.88,
+            panelW - 24
+          );
+
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // INITIALIZE ON LOAD
+      // =========================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        const canvas = document.getElementById('gameCanvas');
+        const replayBtn = document.getElementById('replayBtn');
+        const replayBtnLabel = document.getElementById('replayBtnLabel');
+        const toastEl = document.getElementById('toast-status');
+        if (canvas) {
+          canvas.setAttribute('translate', 'no');
+          window.wochentageGame = new WochentageGame(canvas, replayBtn, replayBtnLabel, toastEl);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

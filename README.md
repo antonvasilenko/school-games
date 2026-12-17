@@ -7,6 +7,7 @@ Live site: https://antonvasilenko.github.io/school-games/
 ## Games
 
 - `days_of_week_de.html` — **Wochentage Abenteuer**: interactive HTML5 Canvas game to learn German days of the week (4 modes: sequence 1–7, before/after, listen & order, and diary).
+- `days_of_week_uk.html` — **Дні тижня**: the same 4-mode days-of-the-week game in Ukrainian (`uk-UA`).
 
 ## Running
 
