@@ -2,12 +2,11 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wochentage Abenteuer — Wochentage auf Deutsch lernen</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <!-- Matter.js (v0.20.0) for 2D rigid-body card physics & GSAP (v3.15.1) for motion animations -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js" integrity="sha384-ZRKYEXtLBVeqs9z1WxyeKutCqnkqolS/r1EUWuoUpG4ZKbnRAIXnHhHdnNuiB6CL" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/gsap.min.js" integrity="sha384-3vCAhD+a3BOliP3QqjQINn6ZWiZxoqu0WFxX5ZQZgqekDZuSb1mJBrrLMmu94H8f" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -84,6 +83,22 @@
       box-shadow: 0 7px 0 #14532d, 0 14px 24px rgba(20, 83, 45, 0.28);
       z-index: 20;
       white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem 2rem;
+      font-size: 1.25rem;
+      line-height: 1.75rem;
+      font-weight: 700;
+      letter-spacing: 0.025em;
+      cursor: pointer;
+    }
+
+    @media (min-width: 640px) {
+      .replay-btn {
+        font-size: 1.5rem;
+        line-height: 2rem;
+      }
     }
 
     .replay-btn.game-over-mode {
@@ -128,6 +143,16 @@
       transition: all 0.25s ease;
       z-index: 30;
       font-family: var(--font-body);
+      padding: 0.5rem 1rem;
+      border-radius: 9999px;
+      background-color: rgba(15, 23, 42, 0.85);
+      color: #ffffff;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+      font-weight: 700;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      max-width: 90vw;
     }
 
     #toast-status.show {
@@ -143,8 +168,10 @@
     <button
       id="replayBtn"
       type="button"
-      class="replay-btn px-8 py-4 text-xl sm:text-2xl font-bold tracking-wide flex items-center gap-3"
+      class="replay-btn"
       aria-label="Nochmal spielen"
+      aria-hidden="true"
+      disabled
     >
       <span id="replayBtnLabel">🎉 Nochmal spielen</span>
     </button>
@@ -153,7 +180,6 @@
       id="toast-status"
       role="status"
       aria-live="polite"
-      class="px-4 py-2 rounded-full bg-slate-900/85 text-white text-sm font-bold shadow-lg text-center max-w-[90vw]"
     ></div>
   </div>
 
@@ -180,11 +206,11 @@
       // 1. EDUCATIONAL DATA: 7 GERMAN DAYS OF THE WEEK & SCHOOL DIARY TABS
       // =========================================================================
       const DIARY_ENTRIES = [
-        { dayIndex: 0, label: 'Montag', side: 'left', row: 0, tabColor: '#C22721', ink: '#140808', isDay: true },
-        { dayIndex: 1, label: 'Dienstag', side: 'left', row: 1, tabColor: '#527EA5', ink: '#0B1724', isDay: true },
+        { dayIndex: 0, label: 'Montag', side: 'left', row: 0, tabColor: '#C22721', ink: '#FFFFFF', isDay: true },
+        { dayIndex: 1, label: 'Dienstag', side: 'left', row: 1, tabColor: '#527EA5', ink: '#FFFFFF', isDay: true },
         { dayIndex: 2, label: 'Mittwoch', side: 'left', row: 2, tabColor: '#DD7B23', ink: '#1F1004', isDay: true },
         { dayIndex: 3, label: 'Donnerstag', side: 'right', row: 0, tabColor: '#EAB31A', ink: '#1F1602', isDay: true },
-        { dayIndex: 4, label: 'Freitag', side: 'right', row: 1, tabColor: '#663B82', ink: '#12071A', isDay: true },
+        { dayIndex: 4, label: 'Freitag', side: 'right', row: 1, tabColor: '#663B82', ink: '#FFFFFF', isDay: true },
         { dayIndex: 5, label: 'Notizen', side: 'right', row: 2, tabColor: '#779732', ink: '#131C05', isDay: false }
       ];
 
@@ -193,7 +219,6 @@
           index: 0,
           code: 'MO',
           german: 'Montag',
-          english: 'Monday',
           icon: 'moon',
           fill: '#FFE066',
           shade: '#E5B80B',
@@ -204,7 +229,6 @@
           index: 1,
           code: 'DI',
           german: 'Dienstag',
-          english: 'Tuesday',
           icon: 'dragon',
           fill: '#FF9AA2',
           shade: '#E06670',
@@ -215,7 +239,6 @@
           index: 2,
           code: 'MI',
           german: 'Mittwoch',
-          english: 'Wednesday',
           icon: 'mountain',
           fill: '#7CE8FF',
           shade: '#25B6D9',
@@ -226,7 +249,6 @@
           index: 3,
           code: 'DO',
           german: 'Donnerstag',
-          english: 'Thursday',
           icon: 'thunder',
           fill: '#B8F28B',
           shade: '#7BC93E',
@@ -237,7 +259,6 @@
           index: 4,
           code: 'FR',
           german: 'Freitag',
-          english: 'Friday',
           icon: 'star',
           fill: '#FFD08A',
           shade: '#E39B34',
@@ -248,7 +269,6 @@
           index: 5,
           code: 'SA',
           german: 'Samstag',
-          english: 'Saturday',
           icon: 'play',
           fill: '#D8B4FE',
           shade: '#9E6CE0',
@@ -259,7 +279,6 @@
           index: 6,
           code: 'SO',
           german: 'Sonntag',
-          english: 'Sunday',
           icon: 'sun',
           fill: '#FFAD87',
           shade: '#DC7244',
@@ -267,6 +286,67 @@
           ink: '#612309'
         }
       ];
+
+      // Pure game-rule helpers (shared by UI and automated tests)
+      const WochentageRules = {
+        getBeforeIndex(index, totalDays = DAYS_DATA.length) {
+          return (index + totalDays - 1) % totalDays;
+        },
+
+        getAfterIndex(index, totalDays = DAYS_DATA.length) {
+          return (index + 1) % totalDays;
+        },
+
+        evaluateCardPlacement(gameMode, cardDay, slot, targetListenDayIndex) {
+          if (gameMode === 'listen') {
+            const isTargetDay = cardDay.index === targetListenDayIndex;
+            const isProperSlot = slot.expectedDayIndex === cardDay.index;
+            if (isTargetDay && isProperSlot) {
+              return { isCorrect: true, wrongToast: null, pulseVoice: false };
+            }
+            if (!isTargetDay) {
+              return {
+                isCorrect: false,
+                wrongToast: 'Falscher Tag! Hör nochmal hin 🔊 (-1 ❤️)',
+                pulseVoice: true
+              };
+            }
+            return {
+              isCorrect: false,
+              wrongToast: 'Richtiger Tag, aber falscher Platz! (-1 ❤️)',
+              pulseVoice: false
+            };
+          }
+
+          const isCorrect = cardDay.index === slot.expectedDayIndex;
+          return {
+            isCorrect,
+            wrongToast: isCorrect ? null : `Ups! ${cardDay.german} gehört nicht auf ${slot.label}. (-1 ❤️)`,
+            pulseVoice: false
+          };
+        },
+
+        evaluateDiaryClick(entry, solvedFlags, targetListenDayIndex) {
+          if (entry.isDay && solvedFlags[entry.dayIndex]) {
+            return { outcome: 'already_solved', wrongToast: null };
+          }
+          if (entry.isDay && entry.dayIndex === targetListenDayIndex) {
+            return { outcome: 'correct', wrongToast: null };
+          }
+          return {
+            outcome: 'wrong',
+            wrongToast: !entry.isDay
+              ? 'Das ist das Feld für Notizen! Hör nochmal hin 🔊 (-1 ❤️)'
+              : 'Falscher Tag im Heft! Hör nochmal hin 🔊 (-1 ❤️)'
+          };
+        },
+
+        applyLifeLoss(lives) {
+          const nextLives = Math.max(0, lives - 1);
+          return { lives: nextLives, isGameOver: nextLives <= 0 };
+        }
+      };
+      window.WochentageRules = WochentageRules;
 
       // 11x10 pixel matrix for authentic 8-bit retro hearts
       // 0 = transparent, 1 = dark border, 2 = heart fill, 3 = pixel highlight
@@ -292,23 +372,28 @@
           this.enabled = true;
           this.voice = null;
           this.isSpeaking = false;
+          this.speakSeq = 0;
           this._initVoices();
+        }
+
+        _refreshVoices() {
+          try {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices() || [];
+            this.voice =
+              voices.find((v) => v.lang && v.lang.toLowerCase() === 'de-de') ||
+              voices.find((v) => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('de-')) ||
+              voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('de')) ||
+              null;
+          } catch (err) {}
         }
 
         _initVoices() {
           try {
             if (!('speechSynthesis' in window)) return;
-            const loadVoices = () => {
-              const voices = window.speechSynthesis.getVoices() || [];
-              this.voice =
-                voices.find((v) => v.lang && v.lang.toLowerCase() === 'de-de') ||
-                voices.find((v) => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('de-')) ||
-                voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('de')) ||
-                null;
-            };
-            loadVoices();
+            this._refreshVoices();
             if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
-              window.speechSynthesis.onvoiceschanged = loadVoices;
+              window.speechSynthesis.onvoiceschanged = () => this._refreshVoices();
             }
           } catch (err) {}
         }
@@ -316,9 +401,19 @@
         hasGermanVoice() {
           if (!('speechSynthesis' in window)) return false;
           if (!this.voice) {
-            this._initVoices();
+            this._refreshVoices();
           }
           return Boolean(this.voice);
+        }
+
+        cancelSpeech() {
+          this.speakSeq += 1;
+          this.isSpeaking = false;
+          if ('speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.cancel();
+            } catch (err) {}
+          }
         }
 
         ensureContext() {
@@ -344,11 +439,8 @@
           if (this.enabled) {
             this.ensureContext();
             this.playTap();
-          } else if ('speechSynthesis' in window) {
-            try {
-              window.speechSynthesis.cancel();
-              this.isSpeaking = false;
-            } catch (err) {}
+          } else {
+            this.cancelSpeech();
           }
           return this.enabled;
         }
@@ -568,32 +660,38 @@
         }
 
         speakGermanDay(germanWord, onDone = null) {
-          if (!this.enabled) {
+          if (!this.enabled || !('speechSynthesis' in window)) {
             if (typeof onDone === 'function') onDone();
-            return;
+            return false;
           }
           try {
-            if (!('speechSynthesis' in window) || !this.hasGermanVoice()) {
-              if (typeof onDone === 'function') onDone();
-              return;
+            if (!this.voice) {
+              this._refreshVoices();
             }
+            const seq = ++this.speakSeq;
             window.speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance(germanWord);
-            utter.lang = this.voice.lang || 'de-DE';
-            utter.voice = this.voice;
+            utter.lang = (this.voice && this.voice.lang) || 'de-DE';
+            if (this.voice) {
+              utter.voice = this.voice;
+            }
             utter.rate = 0.92;
             utter.pitch = 1.15;
             this.isSpeaking = true;
             const finish = () => {
-              this.isSpeaking = false;
+              if (seq === this.speakSeq) {
+                this.isSpeaking = false;
+              }
               if (typeof onDone === 'function') onDone();
             };
             utter.onend = finish;
             utter.onerror = finish;
             window.speechSynthesis.speak(utter);
+            return true;
           } catch (err) {
             this.isSpeaking = false;
             if (typeof onDone === 'function') onDone();
+            return false;
           }
         }
       }
@@ -602,31 +700,20 @@
       // 3. PARTICLE, CONFETTI & RETRO GAME-OVER PIXEL DROPS
       // =========================================================================
       class ConfettiPiece {
-        constructor(width, height, burstCenter = null) {
-          this.reset(width, height, burstCenter);
+        constructor(width, height) {
+          this.reset(width, height);
         }
 
-        reset(width, height, burstCenter = null) {
+        reset(width, height) {
           const colors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93', '#FF924C', '#FF70A6'];
           this.color = colors[Math.floor(Math.random() * colors.length)];
           this.w = 8 + Math.random() * 10;
           this.h = 5 + Math.random() * 7;
           this.shape = Math.random() < 0.35 ? 'circle' : 'rect';
-
-          if (burstCenter) {
-            const angle = Math.random() * Math.PI * 2;
-            const speed = 3 + Math.random() * 10;
-            this.x = burstCenter.x;
-            this.y = burstCenter.y;
-            this.vx = Math.cos(angle) * speed;
-            this.vy = Math.sin(angle) * speed - 5;
-          } else {
-            this.x = Math.random() * width;
-            this.y = -20 - Math.random() * height * 0.4;
-            this.vx = (Math.random() - 0.5) * 2.6;
-            this.vy = 2.2 + Math.random() * 3.8;
-          }
-
+          this.x = Math.random() * width;
+          this.y = -20 - Math.random() * height * 0.4;
+          this.vx = (Math.random() - 0.5) * 2.6;
+          this.vy = 2.2 + Math.random() * 3.8;
           this.gravity = 0.16;
           this.drag = 0.985;
           this.rotation = Math.random() * Math.PI * 2;
@@ -636,20 +723,18 @@
           this.alpha = 1;
         }
 
-        update(width, height, continuous = true) {
-          this.vx = this.vx * this.drag + Math.sin(this.swayPhase) * 0.08;
-          this.vy = this.vy * this.drag + this.gravity;
-          this.swayPhase += this.swaySpeed;
-          this.x += this.vx;
-          this.y += this.vy;
-          this.rotation += this.vRot;
+        update(width, height, dt = 1 / 60) {
+          const step = dt * 60;
+          const drag = Math.pow(this.drag, step);
+          this.vx = this.vx * drag + Math.sin(this.swayPhase) * 0.08 * step;
+          this.vy = this.vy * drag + this.gravity * step;
+          this.swayPhase += this.swaySpeed * step;
+          this.x += this.vx * step;
+          this.y += this.vy * step;
+          this.rotation += this.vRot * step;
 
           if (this.y > height + 30) {
-            if (continuous) {
-              this.reset(width, height, null);
-            } else {
-              this.alpha -= 0.05;
-            }
+            this.reset(width, height);
           }
           if (this.x < -30) this.x = width + 30;
           if (this.x > width + 30) this.x = -30;
@@ -691,10 +776,11 @@
           this.isMiniHeart = Math.random() < 0.35;
         }
 
-        update(width, height) {
-          this.phase += 0.04;
-          this.x += Math.sin(this.phase) * 0.6;
-          this.y += this.vy;
+        update(width, height, dt = 1 / 60) {
+          const step = dt * 60;
+          this.phase += 0.04 * step;
+          this.x += Math.sin(this.phase) * 0.6 * step;
+          this.y += this.vy * step;
           if (this.y > height + 24) {
             this.reset(width, height, false);
           }
@@ -735,11 +821,12 @@
           this.decay = 0.025 + Math.random() * 0.02;
         }
 
-        update() {
-          this.x += this.vx;
-          this.y += this.vy;
-          this.vy += 0.08;
-          this.life -= this.decay;
+        update(dt = 1 / 60) {
+          const step = dt * 60;
+          this.x += this.vx * step;
+          this.y += this.vy * step;
+          this.vy += 0.08 * step;
+          this.life -= this.decay * step;
         }
 
         draw(ctx) {
@@ -797,6 +884,8 @@
           this.repeatVoiceBtn = null;
           this.repeatVoicePulse = 0;
           this.listenSpeakTimer = null;
+          this.roundTransitionTimer = null;
+          this.isTransitioning = false;
 
           // School Diary ('diary' / Hausaufgabenheft) state
           this.diaryLayout = null;
@@ -810,7 +899,7 @@
           this.maxLives = 3;
           this.lives = 3;
           this.heartFlashes = [0, 0, 0];
-          this.heartsAnchor = { x: 0, y: 18, heartSize: 28, gap: 8 };
+          this.heartsAnchor = { x: 0, y: 18, gap: 8 };
           this.screenShake = 0;
 
           // Completion & Game Over state
@@ -819,13 +908,6 @@
           this.celebrationTime = 0;
           this.gameOverTime = 0;
           this.time = 0;
-
-          this.mascot = {
-            jumpY: 0,
-            tilt: 0,
-            scale: 1,
-            happyBounce: 0
-          };
 
           this.matterEngine = null;
           this.matterWorld = null;
@@ -862,7 +944,7 @@
           this._initPhysicsWorld();
           this._bindEvents();
           this.resize();
-          this.startNewRound(false, true);
+          this.startNewRound(true);
           this._loop();
         }
 
@@ -936,11 +1018,11 @@
         }
 
         _getBeforeIndex(index) {
-          return (index + DAYS_DATA.length - 1) % DAYS_DATA.length;
+          return WochentageRules.getBeforeIndex(index);
         }
 
         _getAfterIndex(index) {
-          return (index + 1) % DAYS_DATA.length;
+          return WochentageRules.getAfterIndex(index);
         }
 
         _getModeButtonLabel() {
@@ -959,7 +1041,7 @@
           if (this.replayBtn) {
             this.replayBtn.addEventListener('click', () => {
               this.sound.playTap();
-              this.startNewRound(true, true);
+              this.startNewRound(true);
             });
           }
 
@@ -973,7 +1055,7 @@
           // Measure actual rendered canvas CSS box so 100dvh / mobile browser bars never skew hit coordinates
           const rect = this.canvas.getBoundingClientRect();
           this.width = Math.max(320, Math.round(rect.width || window.innerWidth));
-          this.height = Math.max(420, Math.round(rect.height || window.innerHeight));
+          this.height = Math.max(260, Math.round(rect.height || window.innerHeight));
           this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
           this.canvas.width = Math.round(this.width * this.dpr);
@@ -1306,11 +1388,17 @@
           return copy;
         }
 
-        startNewRound(playSound = true, resetSeries = true) {
+        startNewRound(resetSeries = true) {
           if (this.listenSpeakTimer) {
             clearTimeout(this.listenSpeakTimer);
             this.listenSpeakTimer = null;
           }
+          if (this.roundTransitionTimer) {
+            clearTimeout(this.roundTransitionTimer);
+            this.roundTransitionTimer = null;
+          }
+          this.isTransitioning = false;
+          this.sound.cancelSpeech();
 
           this.isCompleted = false;
           this.isGameOver = false;
@@ -1335,6 +1423,8 @@
 
           if (this.replayBtn) {
             this.replayBtn.classList.remove('visible', 'game-over-mode');
+            this.replayBtn.disabled = true;
+            this.replayBtn.setAttribute('aria-hidden', 'true');
           }
 
           if (this.hasMatter && this.matterWorld) {
@@ -1358,9 +1448,6 @@
             this.targetListenDayIndex = this.listenQueue[0];
             this._computeLayout();
 
-            if (playSound) {
-              this.sound.playTap();
-            }
             this._scheduleSpeakCurrentTarget(380);
             this._render();
             return;
@@ -1441,13 +1528,8 @@
               alpha: 0,
               duration: 0.35,
               stagger: 0.045,
-              ease: 'back.out(1.7)',
-              clearProps: 'opacity'
+              ease: 'back.out(1.7)'
             });
-          }
-
-          if (playSound) {
-            this.sound.playTap();
           }
 
           // Automatically speak the first target day when entering/starting 'listen' mode
@@ -1463,26 +1545,28 @@
             clearTimeout(this.listenSpeakTimer);
           }
           this.listenSpeakTimer = setTimeout(() => {
-            if ((this.gameMode === 'listen' || this.gameMode === 'diary') && !this.isCompleted && !this.isGameOver) {
-              this._speakCurrentListenTarget();
+            if ((this.gameMode === 'listen' || this.gameMode === 'diary') && !this.isCompleted && !this.isGameOver && !this.isTransitioning) {
+              this._speakCurrentListenTarget(false);
             }
           }, delayMs);
         }
 
-        _speakCurrentListenTarget() {
+        _speakCurrentListenTarget(userInitiated = false) {
           if ((this.gameMode !== 'listen' && this.gameMode !== 'diary') || this.isCompleted || this.isGameOver) return;
-          if (!this.sound.enabled) {
-            this.sound.enabled = true;
-            this._computeLayout();
-          }
           const targetDay = DAYS_DATA[this.targetListenDayIndex];
           if (!targetDay) return;
 
           this.repeatVoicePulse = 1.0;
-          if (!this.sound.hasGermanVoice()) {
-            this._showToast('Keine deutsche Stimme im System gefunden!', 2200);
+          if (!this.sound.enabled) {
+            if (userInitiated) {
+              this._showToast(`Ton ist aus — gesuchter Tag: ${targetDay.german}`, 2200);
+            }
+            return;
           }
-          this.sound.speakGermanDay(targetDay.german);
+          const spoke = this.sound.speakGermanDay(targetDay.german);
+          if (!spoke || !this.sound.hasGermanVoice()) {
+            this._showToast(`Gesuchter Tag: ${targetDay.german}`, 2200);
+          }
         }
 
         _showToast(message, durationMs = 1600) {
@@ -1552,7 +1636,7 @@
             }
           }
 
-          if (this.hasMatter && this.matterEngine && !this.isGameOver) {
+          if (this.hasMatter && this.matterEngine && !this.isGameOver && this.cards.length > 0) {
             window.Matter.Engine.update(this.matterEngine, dt * 1000);
           }
 
@@ -1585,7 +1669,7 @@
           }
 
           for (let i = this.sparkles.length - 1; i >= 0; i--) {
-            this.sparkles[i].update();
+            this.sparkles[i].update(dt);
             if (this.sparkles[i].life <= 0) {
               this.sparkles.splice(i, 1);
             }
@@ -1594,14 +1678,14 @@
           if (this.isCompleted) {
             this.celebrationTime += dt;
             for (const piece of this.confetti) {
-              piece.update(this.width, this.height, true);
+              piece.update(this.width, this.height, dt);
             }
           }
 
           if (this.isGameOver) {
             this.gameOverTime += dt;
             for (const drop of this.gameOverDrops) {
-              drop.update(this.width, this.height);
+              drop.update(this.width, this.height, dt);
             }
           }
         }
@@ -1804,12 +1888,17 @@
           }
           ctx.restore();
 
-          // Label text
+          // Label text (shows target day name when muted or when no German browser voice is available)
+          const targetDay = DAYS_DATA[this.targetListenDayIndex];
+          const needsTextFallback = targetDay && (!this.sound.enabled || !this.sound.hasGermanVoice());
+          const btnLabel = needsTextFallback
+            ? `${this.sound.enabled ? 'Tag' : '🔇'}: ${targetDay.german}`
+            : 'Tag nochmal hören';
           ctx.fillStyle = speaking ? '#0F172A' : '#FFFFFF';
           ctx.font = `700 ${Math.min(16, h * 0.36)}px 'Fredoka', cursive, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('Tag nochmal hören', 16, 0.5);
+          ctx.fillText(btnLabel, 16, 0.5, w - h - 24);
 
           ctx.restore();
         }
@@ -2323,6 +2412,80 @@
           }
         }
 
+        _drawCardFace(ctx, day, w, h, {
+          radius,
+          shadowOffsetY = 5,
+          shadowColor = 'rgba(15, 23, 42, 0.15)',
+          showLip = false,
+          strokeStyle = '#1E293B',
+          lineWidth = 2.6,
+          checked = false
+        }) {
+          ctx.fillStyle = shadowColor;
+          ctx.beginPath();
+          ctx.roundRect(-w / 2, -h / 2 + shadowOffsetY, w, h, radius);
+          ctx.fill();
+
+          if (showLip) {
+            ctx.fillStyle = day.shade;
+            ctx.beginPath();
+            ctx.roundRect(-w / 2, -h / 2 + 3, w, h, radius);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = day.fill;
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineWidth;
+          ctx.beginPath();
+          ctx.roundRect(-w / 2, -h / 2, w, h, radius);
+          ctx.fill();
+          ctx.stroke();
+
+          const pad = Math.max(5, w * 0.065);
+          ctx.fillStyle = day.accent;
+          ctx.beginPath();
+          ctx.roundRect(-w / 2 + pad, -h / 2 + pad, w - pad * 2, h - pad * 2, Math.max(8, radius - 4));
+          ctx.fill();
+
+          const codeSize = Math.max(16, Math.min(34, w * 0.3));
+          ctx.fillStyle = day.ink;
+          ctx.font = `700 ${codeSize}px 'Fredoka', cursive, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(day.code, 0, -h * 0.25);
+
+          const iconSize = Math.max(16, Math.min(38, Math.min(w * 0.35, h * 0.26)));
+          this._drawDayIllustration(ctx, day.icon, 0, h * 0.04, iconSize);
+
+          const nameSize = Math.max(10, Math.min(16, w * 0.15));
+          ctx.fillStyle = day.ink;
+          ctx.font = `800 ${nameSize}px 'Nunito', sans-serif`;
+          ctx.fillText(day.german, 0, h * 0.33, w - pad * 2.4);
+
+          if (checked) {
+            const badgeR = Math.max(8, Math.min(12, w * 0.12));
+            const bx = w / 2 - badgeR * 0.85;
+            const by = -h / 2 + badgeR * 0.85;
+            ctx.fillStyle = '#16A34A';
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(bx - badgeR * 0.42, by + badgeR * 0.04);
+            ctx.lineTo(bx - badgeR * 0.08, by + badgeR * 0.38);
+            ctx.lineTo(bx + badgeR * 0.45, by - badgeR * 0.34);
+            ctx.stroke();
+          }
+        }
+
         _drawCenterAnchorCard(ctx) {
           if (!this.anchorSlot) return;
           const day = DAYS_DATA[this.anchorDayIndex];
@@ -2330,40 +2493,14 @@
           const radius = Math.max(14, Math.min(24, w * 0.18));
 
           ctx.save();
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
-          ctx.beginPath();
-          ctx.roundRect(x, y + 6, w, h, radius);
-          ctx.fill();
-
-          ctx.fillStyle = day.fill;
-          ctx.strokeStyle = '#0F172A';
-          ctx.lineWidth = 3.2;
-          ctx.beginPath();
-          ctx.roundRect(x, y, w, h, radius);
-          ctx.fill();
-          ctx.stroke();
-
-          const pad = Math.max(6, w * 0.06);
-          ctx.fillStyle = day.accent;
-          ctx.beginPath();
-          ctx.roundRect(x + pad, y + pad, w - pad * 2, h - pad * 2, Math.max(10, radius - 4));
-          ctx.fill();
-
-          const codeSize = Math.max(18, Math.min(34, w * 0.3));
-          ctx.fillStyle = day.ink;
-          ctx.font = `700 ${codeSize}px 'Fredoka', cursive, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(day.code, x + w / 2, y + h * 0.25);
-
-          const iconSize = Math.max(18, Math.min(38, Math.min(w * 0.35, h * 0.26)));
-          this._drawDayIllustration(ctx, day.icon, x + w / 2, y + h * 0.54, iconSize);
-
-          const nameSize = Math.max(11, Math.min(16, w * 0.15));
-          ctx.fillStyle = day.ink;
-          ctx.font = `800 ${nameSize}px 'Nunito', sans-serif`;
-          ctx.fillText(day.german, x + w / 2, y + h * 0.83, w - pad * 2.5);
-
+          ctx.translate(x + w / 2, y + h / 2);
+          this._drawCardFace(ctx, day, w, h, {
+            radius,
+            shadowOffsetY: 6,
+            shadowColor: 'rgba(15, 23, 42, 0.16)',
+            strokeStyle: '#0F172A',
+            lineWidth: 3.2
+          });
           ctx.restore();
         }
 
@@ -2391,76 +2528,15 @@
             ctx.rotate(card.rotation || 0);
             ctx.scale(card.scaleX || 1, card.scaleY || 1);
 
-            // Soft drop shadow (deeper when lifted/dragged)
-            const shadowOffsetY = card.isDragging ? 11 : isSelected ? 8 : 5;
-            ctx.fillStyle = card.isDragging ? 'rgba(15, 23, 42, 0.24)' : 'rgba(15, 23, 42, 0.15)';
-            ctx.beginPath();
-            ctx.roundRect(-w / 2, -h / 2 + shadowOffsetY, w, h, radius);
-            ctx.fill();
-
-            // Toy-style 3D bottom lip
-            ctx.fillStyle = day.shade;
-            ctx.beginPath();
-            ctx.roundRect(-w / 2, -h / 2 + 3, w, h, radius);
-            ctx.fill();
-
-            // Main card body
-            ctx.fillStyle = day.fill;
-            ctx.strokeStyle = isSelected ? '#2563EB' : isHovered ? '#0F172A' : '#1E293B';
-            ctx.lineWidth = isSelected ? 3.6 : 2.6;
-            ctx.beginPath();
-            ctx.roundRect(-w / 2, -h / 2, w, h, radius);
-            ctx.fill();
-            ctx.stroke();
-
-            // Inner light accent panel
-            const pad = Math.max(5, w * 0.065);
-            ctx.fillStyle = day.accent;
-            ctx.beginPath();
-            ctx.roundRect(-w / 2 + pad, -h / 2 + pad, w - pad * 2, h - pad * 2, Math.max(8, radius - 4));
-            ctx.fill();
-
-            // 2-letter German day code (MO..SO)
-            const codeSize = Math.max(16, Math.min(32, w * 0.3));
-            ctx.fillStyle = day.ink;
-            ctx.font = `700 ${codeSize}px 'Fredoka', cursive, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(day.code, 0, -h * 0.25);
-
-            // Kid-friendly day motif icon in the center
-            const iconSize = Math.max(16, Math.min(36, Math.min(w * 0.34, h * 0.26)));
-            this._drawDayIllustration(ctx, day.icon, 0, h * 0.04, iconSize);
-
-            // Full German day name always visible at the bottom
-            const nameSize = Math.max(10, Math.min(15, w * 0.148));
-            ctx.fillStyle = day.ink;
-            ctx.font = `800 ${nameSize}px 'Nunito', sans-serif`;
-            ctx.fillText(day.german, 0, h * 0.33, w - pad * 2.4);
-
-            // Checkmark badge when locked into a correct slot
-            if (card.placedSlotIndex !== null) {
-              const badgeR = Math.max(8, Math.min(12, w * 0.12));
-              const bx = w / 2 - badgeR * 0.85;
-              const by = -h / 2 + badgeR * 0.85;
-              ctx.fillStyle = '#16A34A';
-              ctx.strokeStyle = '#FFFFFF';
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.stroke();
-
-              ctx.strokeStyle = '#FFFFFF';
-              ctx.lineWidth = 2.2;
-              ctx.lineCap = 'round';
-              ctx.lineJoin = 'round';
-              ctx.beginPath();
-              ctx.moveTo(bx - badgeR * 0.42, by + badgeR * 0.04);
-              ctx.lineTo(bx - badgeR * 0.08, by + badgeR * 0.38);
-              ctx.lineTo(bx + badgeR * 0.45, by - badgeR * 0.34);
-              ctx.stroke();
-            }
+            this._drawCardFace(ctx, day, w, h, {
+              radius,
+              shadowOffsetY: card.isDragging ? 11 : isSelected ? 8 : 5,
+              shadowColor: card.isDragging ? 'rgba(15, 23, 42, 0.24)' : 'rgba(15, 23, 42, 0.15)',
+              showLip: true,
+              strokeStyle: isSelected ? '#2563EB' : isHovered ? '#0F172A' : '#1E293B',
+              lineWidth: isSelected ? 3.6 : 2.6,
+              checked: card.placedSlotIndex !== null
+            });
 
             ctx.restore();
           }
@@ -2667,16 +2743,15 @@
         }
 
         _handleDiaryEntryClick(entry, index) {
-          if (this.isCompleted || this.isGameOver) return;
+          if (this.isCompleted || this.isGameOver || this.isTransitioning) return;
 
-          // Ignore taps on an already revealed school day (just play gentle tap)
-          if (entry.isDay && this.diarySolved[entry.dayIndex]) {
+          const result = WochentageRules.evaluateDiaryClick(entry, this.diarySolved, this.targetListenDayIndex);
+          if (result.outcome === 'already_solved') {
             this.sound.playTap();
             return;
           }
 
-          if (entry.isDay && entry.dayIndex === this.targetListenDayIndex) {
-            // Correct click! Play crisp success blip & reveal the day name on the colored side tab
+          if (result.outcome === 'correct') {
             this.diarySolved[entry.dayIndex] = true;
             this.diaryRevealScale[entry.dayIndex] = 0.05;
             this.sound.playSuccessBlip(this.listenStep);
@@ -2684,27 +2759,25 @@
             const tabCenterX = entry.tabRect.x + entry.tabRect.w / 2;
             const tabCenterY = entry.tabRect.y + entry.tabRect.h / 2;
             this._spawnSparkles(tabCenterX, tabCenterY, entry.tabColor, 16);
-            this._bounceMascot();
 
             this.listenStep += 1;
             if (this.listenStep < this.listenQueue.length) {
               this.targetListenDayIndex = this.listenQueue[this.listenStep];
               this._scheduleSpeakCurrentTarget(580);
             } else {
-              setTimeout(() => {
+              this.isTransitioning = true;
+              this.roundTransitionTimer = setTimeout(() => {
+                this.roundTransitionTimer = null;
+                this.isTransitioning = false;
                 if (this.gameMode === 'diary' && !this.isCompleted && !this.isGameOver) {
                   this._triggerCelebration();
                 }
               }, 360);
             }
           } else {
-            // Wrong field clicked: wiggle entry & drop 1 life
             this.diaryWiggle[index] = 0.42;
             this.repeatVoicePulse = 1.0;
-            const msg = !entry.isDay
-              ? 'Das ist das Feld für Notizen! Hör nochmal hin 🔊 (-1 ❤️)'
-              : 'Falscher Tag im Heft! Hör nochmal hin 🔊 (-1 ❤️)';
-            this._loseLife(msg);
+            this._loseLife(result.wrongToast);
           }
         }
 
@@ -2767,11 +2840,11 @@
             return;
           }
 
-          if (this.isCompleted || this.isGameOver) return;
+          if (this.isCompleted || this.isGameOver || this.isTransitioning) return;
 
           if (this._hitTestRepeatBtn(pt)) {
             this.sound.playTap();
-            this._speakCurrentListenTarget();
+            this._speakCurrentListenTarget(true);
             return;
           }
 
@@ -2783,6 +2856,8 @@
             }
             return;
           }
+
+          if (this.draggingCard !== null) return;
 
           if (
             this.anchorSlot &&
@@ -2825,17 +2900,17 @@
             e.preventDefault();
           }
 
-          try {
-            this.canvas.setPointerCapture(e.pointerId);
-            this.activePointerId = e.pointerId;
-          } catch (err) {}
-
           this.sound.playTap();
 
           // In 'listen' mode, placed cards stay locked so the sequence progresses cleanly
           if (card.placedSlotIndex !== null && this.gameMode === 'listen') {
             return;
           }
+
+          this.activePointerId = e.pointerId;
+          try {
+            this.canvas.setPointerCapture(e.pointerId);
+          } catch (err) {}
 
           // Allow lifting an already-placed card in sequence / neighbors mode
           if (card.placedSlotIndex !== null) {
@@ -2853,9 +2928,11 @@
           card.isDragging = true;
           card.returning = false;
           card.rotation = 0;
+          card.alpha = 1;
 
           if (this.hasGsap) {
             window.gsap.killTweensOf(card);
+            card.alpha = 1;
             window.gsap.to(card, { scaleX: 1.08, scaleY: 1.08, duration: 0.14, ease: 'back.out(2)' });
           }
 
@@ -2864,9 +2941,9 @@
         }
 
         _onPointerMove(e) {
-          const pt = this._getCanvasPoint(e.clientX, e.clientY);
-
           if (this.draggingCard) {
+            if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+            const pt = this._getCanvasPoint(e.clientX, e.clientY);
             if (e.cancelable) {
               e.preventDefault();
             }
@@ -2890,6 +2967,7 @@
             return;
           }
 
+          const pt = this._getCanvasPoint(e.clientX, e.clientY);
           const overHud = this._hitTestHud(pt);
           this.hoveredRepeatBtn = !overHud && this._hitTestRepeatBtn(pt);
           if (this.gameMode === 'diary') {
@@ -2908,6 +2986,8 @@
         }
 
         _onPointerUp(e) {
+          if (this.activePointerId !== null && e.pointerId !== this.activePointerId) return;
+
           if (this.activePointerId !== null) {
             try {
               this.canvas.releasePointerCapture(this.activePointerId);
@@ -2957,11 +3037,12 @@
 
         _loseLife(reasonToast) {
           if (this.isGameOver || this.isCompleted) return;
-          this.lives = Math.max(0, this.lives - 1);
+          const next = WochentageRules.applyLifeLoss(this.lives);
+          this.lives = next.lives;
           this.heartFlashes[this.lives] = 1.0;
           this.screenShake = 0.28;
 
-          if (this.lives <= 0) {
+          if (next.isGameOver) {
             this._triggerGameOver();
           } else {
             this.sound.playLoseLife();
@@ -2972,20 +3053,14 @@
         }
 
         _tryPlaceCardInSlot(card, slot) {
-          let isCorrect = card.day.index === slot.expectedDayIndex;
-          let wrongToast = `Ups! ${card.day.german} gehört nicht auf ${slot.label}. (-1 ❤️)`;
-
-          if (this.gameMode === 'listen') {
-            const isTargetDay = card.day.index === this.targetListenDayIndex;
-            const isProperSlot = slot.expectedDayIndex === card.day.index;
-            isCorrect = isTargetDay && isProperSlot;
-
-            if (!isTargetDay) {
-              wrongToast = 'Falscher Tag! Hör nochmal hin 🔊 (-1 ❤️)';
-              this.repeatVoicePulse = 1.0;
-            } else if (!isProperSlot) {
-              wrongToast = `Richtiger Tag, aber falscher Platz! (-1 ❤️)`;
-            }
+          const { isCorrect, wrongToast, pulseVoice } = WochentageRules.evaluateCardPlacement(
+            this.gameMode,
+            card.day,
+            slot,
+            this.targetListenDayIndex
+          );
+          if (pulseVoice) {
+            this.repeatVoicePulse = 1.0;
           }
 
           if (isCorrect) {
@@ -3018,7 +3093,6 @@
 
             this.sound.playCorrectChime(slot.index);
             this._spawnSparkles(destX + card.w / 2, destY + card.h / 2, card.day.fill, 14);
-            this._bounceMascot();
 
             if (this.gameMode === 'listen') {
               this.listenStep += 1;
@@ -3081,16 +3155,6 @@
           }
         }
 
-        _bounceMascot() {
-          if (this.hasGsap) {
-            window.gsap.fromTo(
-              this.mascot,
-              { jumpY: 0, scale: 1 },
-              { jumpY: -16, scale: 1.12, duration: 0.2, yoyo: true, repeat: 1, ease: 'power2.out' }
-            );
-          }
-        }
-
         _spawnSparkles(x, y, color, count = 12) {
           for (let i = 0; i < count; i++) {
             this.sparkles.push(new SparkleParticle(x, y, color));
@@ -3099,14 +3163,17 @@
 
         _checkRoundCompletion() {
           const allFilled = this.slots.length > 0 && this.slots.every((s) => Boolean(s.occupantCard));
-          if (!allFilled || this.isCompleted || this.isGameOver) return;
+          if (!allFilled || this.isCompleted || this.isGameOver || this.isTransitioning) return;
 
           if (this.gameMode === 'neighbors' && this.neighborRound < this.neighborTotalRounds) {
             this.neighborRound += 1;
+            this.isTransitioning = true;
             this._showToast(`Super! Runde ${this.neighborRound} von ${this.neighborTotalRounds}`, 1500);
-            setTimeout(() => {
+            this.roundTransitionTimer = setTimeout(() => {
+              this.roundTransitionTimer = null;
+              this.isTransitioning = false;
               if (this.gameMode === 'neighbors' && !this.isCompleted && !this.isGameOver) {
-                this.startNewRound(false, false);
+                this.startNewRound(false);
               }
             }, 650);
             return;
@@ -3120,6 +3187,12 @@
             clearTimeout(this.listenSpeakTimer);
             this.listenSpeakTimer = null;
           }
+          if (this.roundTransitionTimer) {
+            clearTimeout(this.roundTransitionTimer);
+            this.roundTransitionTimer = null;
+          }
+          this.isTransitioning = false;
+          this.sound.cancelSpeech();
 
           this.isCompleted = true;
           this.celebrationTime = 0;
@@ -3129,16 +3202,17 @@
           this.confetti = [];
           const count = this.width < 640 ? 90 : 150;
           for (let i = 0; i < count; i++) {
-            this.confetti.push(new ConfettiPiece(this.width, this.height, null));
+            this.confetti.push(new ConfettiPiece(this.width, this.height));
           }
 
           this.sound.playTrumpetFanfare();
-          this._bounceMascot();
 
           if (this.replayBtn) {
             if (this.replayBtnLabel) {
               this.replayBtnLabel.textContent = '🎉 Nochmal spielen';
             }
+            this.replayBtn.disabled = false;
+            this.replayBtn.removeAttribute('aria-hidden');
             this.replayBtn.classList.remove('game-over-mode');
             this.replayBtn.classList.add('visible');
           }
@@ -3149,6 +3223,12 @@
             clearTimeout(this.listenSpeakTimer);
             this.listenSpeakTimer = null;
           }
+          if (this.roundTransitionTimer) {
+            clearTimeout(this.roundTransitionTimer);
+            this.roundTransitionTimer = null;
+          }
+          this.isTransitioning = false;
+          this.sound.cancelSpeech();
 
           this.isGameOver = true;
           this.gameOverTime = 0;
@@ -3183,6 +3263,8 @@
             if (this.replayBtnLabel) {
               this.replayBtnLabel.textContent = '🔄 Nochmal versuchen';
             }
+            this.replayBtn.disabled = false;
+            this.replayBtn.removeAttribute('aria-hidden');
             this.replayBtn.classList.add('game-over-mode', 'visible');
           }
         }
@@ -3204,7 +3286,7 @@
                       ? 'Modus: Hausaufgabenheft! 📖'
                       : 'Modus: Tage 1 bis 7 ordnen!';
               this._showToast(toastMsg, 1900);
-              this.startNewRound(true, true);
+              this.startNewRound(true);
               break;
             }
             case 'sound': {
@@ -3215,7 +3297,7 @@
             }
             case 'shuffle': {
               this.sound.playTap();
-              this.startNewRound(true, true);
+              this.startNewRound(true);
               break;
             }
           }
