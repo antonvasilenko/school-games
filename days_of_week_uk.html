@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fff9e6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="School Games" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <title>Дні тижня — Вчимо дні тижня українською</title>
   <!-- Matter.js (v0.20.0) for 2D rigid-body card physics & GSAP (v3.15.1) for motion animations -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js" integrity="sha384-ZRKYEXtLBVeqs9z1WxyeKutCqnkqolS/r1EUWuoUpG4ZKbnRAIXnHhHdnNuiB6CL" crossorigin="anonymous"></script>
@@ -1086,10 +1094,11 @@
             totalW: totalHeartsW
           };
 
-          // 2. HUD Buttons (Mode cycle, Sound toggle, New/Shuffle — 2-Code button removed)
+          // 2. HUD Buttons (Home menu, Mode cycle, Sound toggle, New/Shuffle)
           const btnGap = isCompact ? 6 : 10;
           const btnH = isCompact ? 34 : 38;
           const rawButtons = [
+            { id: 'home', label: '🏠', active: false, iconOnly: true },
             { id: 'mode', label: this._getModeButtonLabel(), active: this.gameMode !== 'sequence' },
             { id: 'sound', label: this.sound.enabled ? '🔊 Звук' : '🔇 Тиша', active: this.sound.enabled },
             { id: 'shuffle', label: '🔀 Нова', active: false }
@@ -1100,7 +1109,9 @@
 
           let totalHudW = 0;
           const measured = rawButtons.map((b) => {
-            const w = Math.max(isCompact ? 56 : 68, Math.ceil(this.ctx.measureText(b.label).width) + (isCompact ? 18 : 24));
+            const w = b.iconOnly
+              ? (isCompact ? 36 : 42)
+              : Math.max(isCompact ? 56 : 68, Math.ceil(this.ctx.measureText(b.label).width) + (isCompact ? 16 : 24));
             totalHudW += w;
             return { ...b, w, h: btnH };
           });
@@ -3271,6 +3282,11 @@
 
         _handleHudClick(id) {
           switch (id) {
+            case 'home': {
+              this.sound.playTap();
+              window.location.href = './';
+              break;
+            }
             case 'mode': {
               this.sound.playTap();
               const modes = ['sequence', 'neighbors', 'listen', 'diary'];
@@ -3461,6 +3477,10 @@
           window.wochentageGame = new WochentageGame(canvas, replayBtn, replayBtnLabel, toastEl);
         }
       });
+
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      }
     })();
   </script>
 </body>

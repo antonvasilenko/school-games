@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgB" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#FFFDF7" />
+      <stop offset="65%" stop-color="#FEF3C7" />
+      <stop offset="100%" stop-color="#FDE68A" />
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bgB)" />
+
+  <!-- Subtle sparkles -->
+  <circle cx="114" cy="148" r="10" fill="#FF9AA2" />
+  <circle cx="398" cy="154" r="11" fill="#7CE8FF" />
+  <circle cx="394" cy="396" r="9" fill="#D8B4FE" />
+
+  <!-- Ground shadow under pyramid -->
+  <ellipse cx="256" cy="404" rx="146" ry="18" fill="rgba(15,23,42,0.14)" />
+
+  <!-- Bottom-left Mint Block: A -->
+  <g transform="translate(178 326)">
+    <rect x="-72" y="-72" width="144" height="144" rx="24" fill="#5DB02B" transform="translate(0 10)" />
+    <rect x="-72" y="-72" width="144" height="144" rx="24" fill="#B8F28B" stroke="#1E293B" stroke-width="11" />
+    <rect x="-52" y="-52" width="104" height="104" rx="14" fill="#E2FCCB" />
+    <!-- Crisp vector A -->
+    <path d="M -26,34 L -4,-34 L 4,-34 L 26,34 M -16,12 L 16,12"
+          fill="none" stroke="#1F4A08" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Bottom-right Sky Block: 1 -->
+  <g transform="translate(334 326)">
+    <rect x="-72" y="-72" width="144" height="144" rx="24" fill="#25B6D9" transform="translate(0 10)" />
+    <rect x="-72" y="-72" width="144" height="144" rx="24" fill="#7CE8FF" stroke="#1E293B" stroke-width="11" />
+    <rect x="-52" y="-52" width="104" height="104" rx="14" fill="#C9F5FF" />
+    <!-- Crisp vector 1 -->
+    <path d="M -16,-16 L 4,-34 L 4,34 M -18,34 L 24,34"
+          fill="none" stroke="#084759" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Top Center Coral/Gold Block tilted slightly: Star -->
+  <g transform="translate(256 178) rotate(-7)">
+    <rect x="-74" y="-74" width="148" height="148" rx="26" fill="#E06670" transform="translate(0 10)" />
+    <rect x="-74" y="-74" width="148" height="148" rx="26" fill="#FF9AA2" stroke="#1E293B" stroke-width="11" />
+    <rect x="-54" y="-54" width="108" height="108" rx="15" fill="#FFD6DA" />
+    <!-- Golden Star -->
+    <polygon points="0,-38 11,-13 38,-10 18,9 24,36 0,22 -24,36 -18,9 -38,-10 -11,-13"
+             fill="#FFE066" stroke="#78350F" stroke-width="8" stroke-linejoin="round" />
+  </g>
+</svg>
